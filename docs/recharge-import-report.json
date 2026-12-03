@@ -1,0 +1,93 @@
+{
+  "source": "Mimo动作库.xlsx",
+  "sha256": "db4f8ba00211d4ed282a58eaaf42a34368bbea3d5b334291e0904919401a3b97",
+  "counts": {
+    "Context": {
+      "sourceRows": 30,
+      "imported": 29,
+      "missingImages": 0
+    },
+    "身体回电": {
+      "sourceRows": 24,
+      "imported": 24,
+      "missingImages": 24
+    },
+    "精神回电": {
+      "sourceRows": 33,
+      "imported": 32,
+      "missingImages": 0
+    }
+  },
+  "issues": [
+    {
+      "sheet": "Context",
+      "row": 14,
+      "id": "C014",
+      "code": "editorial_trigger",
+      "message": "Before 含编辑备注，禁止此时机配动作。"
+    },
+    {
+      "sheet": "Context",
+      "row": 20,
+      "id": "C021",
+      "code": "no_trigger",
+      "message": "无有效时机，排除场景。"
+    },
+    {
+      "sheet": "Context",
+      "row": 22,
+      "id": "C023",
+      "code": "context_review",
+      "message": "备注含“给自己打气”；仅采用已填写的有效触发文案，不绑定精神任务，待产品确认。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 3,
+      "id": "P002",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 9,
+      "id": "P011",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 17,
+      "id": "P022",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 21,
+      "id": "P027",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 22,
+      "id": "P028",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "身体回电",
+      "row": 23,
+      "id": "P029",
+      "code": "walking_safety",
+      "message": "内容存在站定、平衡、视线或空间风险，禁止行走匹配；原执行状态不改写，待审核。"
+    },
+    {
+      "sheet": "精神回电",
+      "row": 34,
+      "id": "",
+      "code": "missing_required",
+      "message": "缺少 ID、名称或内容；作为草稿排除，不生成 ID。"
+    }
+  ]
+}

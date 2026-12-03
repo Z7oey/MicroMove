@@ -1,0 +1,817 @@
+{
+  "contexts": [
+    {
+      "contextId": "C001",
+      "name": "接水",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次去接水的路上",
+          "state": "Walking"
+        },
+        {
+          "timing": "After",
+          "text": "下次接完水后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C002",
+      "name": "去洗手间",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次去洗手间的路上",
+          "state": "Walking"
+        },
+        {
+          "timing": "After",
+          "text": "下次从洗手间回来后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C003",
+      "name": "泡茶",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次等待茶泡好时",
+          "state": "Stationary"
+        },
+        {
+          "timing": "After",
+          "text": "下次泡好茶后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C004",
+      "name": "喝咖啡",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次喝完咖啡后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C005",
+      "name": "吃午饭",
+      "triggers": [
+        {
+          "timing": "Before",
+          "text": "下次准备去吃午饭时",
+          "state": "Stationary"
+        },
+        {
+          "timing": "During",
+          "text": "下次去吃午饭的路上",
+          "state": "Walking"
+        },
+        {
+          "timing": "After",
+          "text": "下次吃完午饭后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C006",
+      "name": "吃晚饭",
+      "triggers": [
+        {
+          "timing": "Before",
+          "text": "下次准备去吃晚饭时",
+          "state": "Stationary"
+        },
+        {
+          "timing": "During",
+          "text": "下次去吃晚饭的路上",
+          "state": "Walking"
+        },
+        {
+          "timing": "After",
+          "text": "下次吃完晚饭后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C007",
+      "name": "取快递",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次去取快递的路上",
+          "state": "Walking"
+        },
+        {
+          "timing": "After",
+          "text": "下次取完快递后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C009",
+      "name": "打印文件",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次等待文件打印时",
+          "state": "Stationary"
+        },
+        {
+          "timing": "After",
+          "text": "下次取完文件后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C010",
+      "name": "发送邮件",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次发完一封邮件后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C011",
+      "name": "回复消息",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次回完一条消息后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C012",
+      "name": "提交文件",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次提交一份文件后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C013",
+      "name": "完成文档",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次写完一份文档后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C014",
+      "name": "结束会议",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次会议结束后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C015",
+      "name": "完成待办",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次完成一项待办后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C016",
+      "name": "结束电话",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次打完电话后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C017",
+      "name": "结束专注",
+      "triggers": [
+        {
+          "timing": "Before",
+          "text": "下次开始一段专注工作前",
+          "state": "Stationary"
+        },
+        {
+          "timing": "After",
+          "text": "下次结束一段专注工作后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C018",
+      "name": "切换工作任务",
+      "triggers": [
+        {
+          "timing": "Before",
+          "text": "下次切换工作任务前",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C020",
+      "name": "等待文件下载",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次等待文件下载时",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C022",
+      "name": "合上电脑",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次合上电脑后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C023",
+      "name": "到办公室",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次到达办公室后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C024",
+      "name": "离开工位",
+      "triggers": [
+        {
+          "timing": "Before",
+          "text": "下次准备离开工位时",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C025",
+      "name": "回到工位",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次回到工位后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C026",
+      "name": "午休结束",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次午休结束后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C030",
+      "name": "洗手",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次洗完手后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C031",
+      "name": "烧水",
+      "triggers": [
+        {
+          "timing": "During",
+          "text": "下次等待水烧开时",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C032",
+      "name": "打开窗户",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次打开窗户后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C034",
+      "name": "整理桌面",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次整理完桌面后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C035",
+      "name": "阅读",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次读完一页书后",
+          "state": "Stationary"
+        }
+      ]
+    },
+    {
+      "contextId": "C036",
+      "name": "看完视频",
+      "triggers": [
+        {
+          "timing": "After",
+          "text": "下次看完一段视频后",
+          "state": "Stationary"
+        }
+      ]
+    }
+  ],
+  "physical": [
+    {
+      "taskId": "P001",
+      "type": "physical",
+      "name": "脚尖芭蕾",
+      "content": "站稳，必要时扶稳固定支撑物，缓慢踮脚再落下，重复5次。",
+      "rechargeNote": "久坐的小腿也需要活动，给它来一场五拍的芭蕾。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P002",
+      "type": "physical",
+      "name": "偷偷长高",
+      "content": "站稳，双手舒适地向上伸展10秒。",
+      "rechargeNote": "感受身体自下而上的伸长，给紧绷的肌肉多一点空间。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P003",
+      "type": "physical",
+      "name": "伸个懒腰",
+      "content": "舒舒服服地伸个懒腰，感受整个身体的舒展。",
+      "rechargeNote": "让忙碌的身心一起按下暂停键。",
+      "executionState": "Stationary",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P004",
+      "type": "physical",
+      "name": "肩膀卸货",
+      "content": "轻轻耸肩，再慢慢放下，重复3次。",
+      "rechargeNote": "耸肩时吸气，放下时呼气，仿佛卸下了肩上的重担。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P005",
+      "type": "physical",
+      "name": "企鹅绕肩",
+      "content": "双肩向后轻轻绕圈5次。",
+      "rechargeNote": "转走肩头积攒的紧张，轻装上阵。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P006",
+      "type": "physical",
+      "name": "手指烟花",
+      "content": "张开十指，再自然放松，重复5次。",
+      "rechargeNote": "为今天努力生活的自己，放五场小小的烟花！",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P008",
+      "type": "physical",
+      "name": "不倒翁",
+      "content": "站稳，双脚不离地，缓慢左右转移重心5次。",
+      "rechargeNote": "感受重心的流动，体验身体维持平衡的精妙。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P011",
+      "type": "physical",
+      "name": "拥抱世界",
+      "content": "双臂向两侧舒适地打开，再放回身侧，重复3次。",
+      "rechargeNote": "张开时吸气，收回时呼气，让身心一起舒展开来。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P012",
+      "type": "physical",
+      "name": "手腕画圈",
+      "content": "双手手腕一起轻轻画5个小圈。",
+      "rechargeNote": "忙着敲键盘的双手，也值得拥有几秒自由旋转的时间。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P013",
+      "type": "physical",
+      "name": "头部四点运动",
+      "content": "缓慢向右转、微微抬头、低头、向左转。",
+      "rechargeNote": "脖子不必总朝着屏幕，它也有自己的四面八方。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P015",
+      "type": "physical",
+      "name": "机器人转身",
+      "content": "双脚站稳，双臂自然放松，上身左右小幅转动，各3次。",
+      "rechargeNote": "即使像机器人一样工作，也别忘了给身体松松零件。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P016",
+      "type": "physical",
+      "name": "脚跟敲门",
+      "content": "双脚站稳，交替轻抬脚尖、脚跟保持着地，各5次。",
+      "rechargeNote": "唤醒被遗忘在桌子底下的双脚。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P017",
+      "type": "physical",
+      "name": "隐形钢琴",
+      "content": "像弹钢琴一样，依次动十根手指，重复2轮。",
+      "rechargeNote": "不需要听众，也可以为自己演奏一小段音乐。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P019",
+      "type": "physical",
+      "name": "手心开合",
+      "content": "双手轻轻握拳再松开，重复5次，不用力攥紧。",
+      "rechargeNote": "感受从握紧到松开的变化，有些东西不必一直紧握。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P020",
+      "type": "physical",
+      "name": "大拇指点名",
+      "content": "拇指依次轻碰其余四根手指，双手各做2轮。",
+      "rechargeNote": "十根手指每天默默配合着你，今天也来认识一下它们。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P022",
+      "type": "physical",
+      "name": "隐形抽屉",
+      "content": "双臂向前伸平，再屈肘拉回身体两侧，重复5次。",
+      "rechargeNote": "想象把积攒的疲惫推进抽屉，暂时关起来。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P023",
+      "type": "physical",
+      "name": "腰部律动",
+      "content": "双手叉腰，轻轻左右摆胯，各3次。",
+      "rechargeNote": "身体不只有固定的姿势，也有属于自己的节奏。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P024",
+      "type": "physical",
+      "name": "脚下节拍",
+      "content": "在原地交替缓慢踏步10下。",
+      "rechargeNote": "十个轻快的节拍，为忙碌的生活插入一小段间奏。",
+      "executionState": "Stationary",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P026",
+      "type": "physical",
+      "name": "脚踝转圈",
+      "content": "在座椅坐好后或扶稳支撑物时，单脚脚踝轻轻画圈，左右各3圈。",
+      "rechargeNote": "平时默默支撑着你的脚踝，也值得被照顾一下。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P027",
+      "type": "physical",
+      "name": "伸手摘星",
+      "content": "站稳，一只手舒适地向上伸，再换另一只手，各2次。",
+      "rechargeNote": "今天不必摘到真正的星星，够一够就已经很棒了。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P028",
+      "type": "physical",
+      "name": "拥抱大树",
+      "content": "双臂环抱自己，舒适地放松上背5秒，再松开。",
+      "rechargeNote": "这个拥抱，送给一直在努力的自己。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P029",
+      "type": "physical",
+      "name": "推开一朵云",
+      "content": "双手掌心向外向前推，上背自然舒展5秒。",
+      "rechargeNote": "想象推开一小片阴霾，给身体留出一点晴朗。",
+      "executionState": "Both",
+      "walkingSafe": false
+    },
+    {
+      "taskId": "P030",
+      "type": "physical",
+      "name": "轻轻抖手",
+      "content": "双臂自然垂下，放松手腕和手指，轻轻抖动5秒。",
+      "rechargeNote": "抖掉一点疲惫，把轻松留在指尖。",
+      "executionState": "Both",
+      "walkingSafe": true
+    },
+    {
+      "taskId": "P032",
+      "type": "physical",
+      "name": "左右看看",
+      "content": "头部舒适地转向左侧再回正，右侧同样做一次，各重复2次。",
+      "rechargeNote": "屏幕之外，还有一个完整的世界。",
+      "executionState": "Stationary",
+      "walkingSafe": false
+    }
+  ],
+  "mental": [
+    {
+      "taskId": "M001",
+      "type": "mental",
+      "name": "颜色收集家",
+      "content": "环顾四周，找到5种不同的颜色。",
+      "rechargeNote": "生活并没有褪色，只是忙碌让我们忘了留意。"
+    },
+    {
+      "taskId": "M002",
+      "type": "mental",
+      "name": "声音猎人",
+      "content": "留意周围的3种声音；如果环境很安静，就听一听此刻的安静。",
+      "rechargeNote": "每一个当下，都有一段独一无二的背景音。"
+    },
+    {
+      "taskId": "M003",
+      "type": "mental",
+      "name": "触觉探险家",
+      "content": "感受手边安全物品的材质，找出两种不同的触感。",
+      "rechargeNote": "世界不只可以被看见，也可以被指尖认识。"
+    },
+    {
+      "taskId": "M004",
+      "type": "mental",
+      "name": "远方侦探",
+      "content": "移开屏幕视线，看向视野中尽量远的地方20秒。",
+      "rechargeNote": "给眼睛一点距离，也给思绪一点空间。"
+    },
+    {
+      "taskId": "M005",
+      "type": "mental",
+      "name": "光影收藏家",
+      "content": "观察周围一处有趣的光线或阴影。",
+      "rechargeNote": "光线每天都在为同一个世界重新作画。"
+    },
+    {
+      "taskId": "M006",
+      "type": "mental",
+      "name": "细节侦探",
+      "content": "找到一个平时看得到、却没认真观察过的细节。",
+      "rechargeNote": "熟悉不代表真正看见，日常里仍然藏着许多第一次。"
+    },
+    {
+      "taskId": "M007",
+      "type": "mental",
+      "name": "自然捕手",
+      "content": "寻找一个自然元素，并观察5秒；如果没有，就在脑海里想象一个。",
+      "rechargeNote": "一片叶子，也藏着一个精妙的小宇宙。"
+    },
+    {
+      "taskId": "M008",
+      "type": "mental",
+      "name": "可爱雷达",
+      "content": "尝试找到一个让你觉得可爱的东西。",
+      "rechargeNote": "生活里的可爱没有消失，它们只是需要一点注意力。"
+    },
+    {
+      "taskId": "M009",
+      "type": "mental",
+      "name": "今日小确幸",
+      "content": "想起今天一件还不错的小事。",
+      "rechargeNote": "美好不必足够盛大，才值得被记住。"
+    },
+    {
+      "taskId": "M012",
+      "type": "mental",
+      "name": "今日代表色",
+      "content": "选一种颜色来代表此刻的心情。",
+      "rechargeNote": "心情不只有黑白，还有无数种说不清的颜色。"
+    },
+    {
+      "taskId": "M013",
+      "type": "mental",
+      "name": "小小感谢",
+      "content": "想一件此刻愿意感谢的小事。",
+      "rechargeNote": "那些习以为常的事情，也可能是生活悄悄送来的礼物。"
+    },
+    {
+      "taskId": "M014",
+      "type": "mental",
+      "name": "放空许可",
+      "content": "给自己20秒大脑放空、什么都不用做的时间。",
+      "rechargeNote": "大脑不必时刻生产些什么，空白本身也有价值。"
+    },
+    {
+      "taskId": "M015",
+      "type": "mental",
+      "name": "一口轻松",
+      "content": "自然地缓慢呼气3次，不用刻意深呼吸。",
+      "rechargeNote": "不急着解决什么，先把这一口气慢慢呼完。"
+    },
+    {
+      "taskId": "M016",
+      "type": "mental",
+      "name": "扎根大地",
+      "content": "感受身体与椅子或地面接触的感觉10秒。",
+      "rechargeNote": "此刻，地面正稳稳地承托着你。"
+    },
+    {
+      "taskId": "M017",
+      "type": "mental",
+      "name": "生活摄影师",
+      "content": "观察此刻的画面，像用眼睛截一张图。",
+      "rechargeNote": "有些瞬间不需要相机，认真看过就值得被收藏。"
+    },
+    {
+      "taskId": "M018",
+      "type": "mental",
+      "name": "电影导演",
+      "content": "给此刻的生活片段取一个电影名字。",
+      "rechargeNote": "即使是普通的一天，你也可以是自己故事里的主角。"
+    },
+    {
+      "taskId": "M019",
+      "type": "mental",
+      "name": "形状侦探",
+      "content": "尝试找到身边一个圆形、一个方形和一个不规则形状。",
+      "rechargeNote": "换一种观察方式，普通的世界也能变成一幅抽象画。"
+    },
+    {
+      "taskId": "M021",
+      "type": "mental",
+      "name": "小小气象站",
+      "content": "感受此刻空气的温度。",
+      "rechargeNote": "空气没有颜色，却一直在与你交换温度。"
+    },
+    {
+      "taskId": "M022",
+      "type": "mental",
+      "name": "心情天气预报",
+      "content": "用一种天气形容自己此刻的心情。",
+      "rechargeNote": "心里有云也没关系，今天不必保持全天晴朗。"
+    },
+    {
+      "taskId": "M023",
+      "type": "mental",
+      "name": "时间旅行者",
+      "content": "回想一个让自己觉得舒服的地方，并想象自己在那里休息。",
+      "rechargeNote": "有些地方，闭上眼睛也能重新抵达。"
+    },
+    {
+      "taskId": "M024",
+      "type": "mental",
+      "name": "给自己一句话",
+      "content": "像对好友一样，对自己说一句鼓励的话。",
+      "rechargeNote": "把平时舍得给别人的温柔，也分一点给自己。"
+    },
+    {
+      "taskId": "M026",
+      "type": "mental",
+      "name": "寻找最柔和的颜色",
+      "content": "观察周围或想象一种让你感觉柔和的颜色。",
+      "rechargeNote": "让视线在一处温柔的地方停留片刻。"
+    },
+    {
+      "taskId": "M027",
+      "type": "mental",
+      "name": "词语气球",
+      "content": "随意想一个喜欢的词，让它在脑海里停留几秒。",
+      "rechargeNote": "让一个喜欢的词，在忙碌的思绪里占据一小块地方。"
+    },
+    {
+      "taskId": "M028",
+      "type": "mental",
+      "name": "给生活配乐",
+      "content": "想象此刻的场景适合配上什么音乐。",
+      "rechargeNote": "同一个生活片段，换一首配乐，也许就是另一种心情。"
+    },
+    {
+      "taskId": "M029",
+      "type": "mental",
+      "name": "情绪观察员",
+      "content": "用一个词描述现在的感受，不需要改变它。",
+      "rechargeNote": "情绪是暂时来访的客人，不是对你的定义。"
+    },
+    {
+      "taskId": "M030",
+      "type": "mental",
+      "name": "今天的微小进展",
+      "content": "心里庆祝一件今天完成的事，无论多小都算。",
+      "rechargeNote": "掌声不必等到终点才响起。"
+    },
+    {
+      "taskId": "M031",
+      "type": "mental",
+      "name": "小小博物馆",
+      "content": "选一个身边的普通物品，想象它是一件展品，给它取个名字。",
+      "rechargeNote": "平凡的物品一旦被认真观察，也可以成为艺术品。"
+    },
+    {
+      "taskId": "M032",
+      "type": "mental",
+      "name": "寻找一对双胞胎",
+      "content": "尝试看看周围能否找到两件相似的物品。",
+      "rechargeNote": "相似的事物之间，也藏着各自独特的小细节。"
+    },
+    {
+      "taskId": "M033",
+      "type": "mental",
+      "name": "最微弱的声音",
+      "content": "留意此刻能听到的最轻微的声音，或感受安静。",
+      "rechargeNote": "当注意力安静下来，微小的声音也有了存在感。"
+    },
+    {
+      "taskId": "M034",
+      "type": "mental",
+      "name": "香气记忆",
+      "content": "想象一种自己喜欢的气味，比如雨后空气或面包香。",
+      "rechargeNote": "有时候，一种气味就是一张通往过去的车票。"
+    },
+    {
+      "taskId": "M035",
+      "type": "mental",
+      "name": "不急着回答",
+      "content": "允许自己暂时不想任何待办，休息10秒。",
+      "rechargeNote": "世界可以等你十秒钟。"
+    },
+    {
+      "taskId": "M036",
+      "type": "mental",
+      "name": "一朵想象中的云",
+      "content": "在脑海中想象一朵云的形状，看它慢慢飘走。",
+      "rechargeNote": "念头也像云一样，不必抓住，更不必赶走。"
+    }
+  ]
+}

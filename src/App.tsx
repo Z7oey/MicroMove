@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
+  Footprints,
+  Zap,
   Bell,
   Check,
   ChevronRight,
@@ -73,7 +76,10 @@ import type {
   Tab,
   TargetArea
 } from "./types";
-import { calculateStreak, formatDuration, todayTotalSec } from "./utils";
+import { formatDuration, todayTotalSec } from "./utils";
+import { QuestScreens, RechargeBattery } from "./recharge/QuestScreens";
+import { loadQuestState, QUEST_STORAGE_KEY } from "./recharge/storage";
+import { rechargeStats, type RechargeStats } from "./recharge/stats";
 import { copy } from "./copy";
 
 type PreferenceDraft = Pick<
@@ -191,8 +197,33 @@ function App() {
   const recommendationHistoryRef = useRef(loadRecommendationHistory());
   const completedPlanIds = useRef(new Set<string>());
 
-  const todaySec = todayTotalSec(sessions);
-  const streak = calculateStreak(sessions);
+  const [quests, setQuests] = useState(() => loadQuestState());
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    let timer: number;
+    const update = () => {
+      const now = new Date();
+      setClock(now);
+      setQuests(loadQuestState());
+      window.clearTimeout(timer);
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(update, midnight.getTime() - now.getTime() + 50);
+    };
+    const storage = (event: StorageEvent) => { if (event.key === QUEST_STORAGE_KEY || event.key === null) update(); };
+    const visible = () => { if (document.visibilityState === "visible") update(); };
+    update();
+    window.addEventListener("focus", update);
+    window.addEventListener("storage", storage);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", update);
+      window.removeEventListener("storage", storage);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, []);
+  const stats = rechargeStats(sessions, quests.instances, clock);
   const recentExerciseIds = useMemo(() => recentCompletedExerciseIds(sessions), [sessions]);
 
   function recommendationHistory() {
@@ -376,6 +407,13 @@ function App() {
     return null;
   }
 
+  if (view.name === "quests") {
+    return <Shell hideNav><QuestScreens state={quests} route={view.route}
+      onState={(next) => { setQuests(next); setClock(new Date()); }}
+      onRoute={(route) => setView({ ...view, route })}
+      onBack={() => { setActiveTab(view.origin); setView({ name: "home" }); }} /></Shell>;
+  }
+
   if (view.name === "player") {
     return (
       <Shell hideNav>
@@ -453,6 +491,7 @@ function App() {
         <Completion
           session={view.session}
           sessions={sessions}
+          stats={stats}
           mode={view.mode}
           likedExerciseGroups={likedExerciseGroups}
           onHome={() => {
@@ -560,6 +599,9 @@ function App() {
           preferences={preferences}
           onStart={startFromPreferences}
           onTemporary={() => setView({ name: "temporary" })}
+          stats={stats}
+          onQuests={() => setView({ name: "quests", origin: "home", route: { name: "recommend" } })}
+          onMyTasks={() => setView({ name: "quests", origin: "home", route: { name: "tasks", tab: "pending" } })}
         />
       )}
       {activeTab === "library" && (
@@ -574,9 +616,8 @@ function App() {
       {activeTab === "profile" && (
         <ProfileScreen
           preferences={preferences}
-          sessions={sessions}
-          todaySec={todaySec}
-          streak={streak}
+          stats={stats}
+          onMyTasks={() => setView({ name: "quests", origin: "profile", route: { name: "tasks", tab: "pending" } })}
           onEdit={() => setView({ name: "edit-preferences", returnTo: "profile" })}
           onReminder={() => setView({ name: "reminder-settings" })}
         />
@@ -628,8 +669,8 @@ function TabButton({
   return (
     <button
       className={cn(
-        "flex h-12 items-center justify-center gap-1.5 rounded-full text-sm transition",
-        active ? "bg-leaf text-white shadow-sm" : "text-muted hover:bg-moss/60"
+        "flex h-14 flex-col items-center justify-center gap-1 rounded-full text-sm transition",
+        active ? "font-semibold text-[#466b45]" : "text-muted hover:bg-moss/40"
       )}
       onClick={onClick}
       type="button"
@@ -1014,88 +1055,56 @@ function OptionButton({
   );
 }
 
-function HomeScreen({
-  preferences,
-  onStart,
-  onTemporary
-}: {
+function HomeScreen({ preferences, onStart, onTemporary, stats, onQuests, onMyTasks }: {
   preferences: Preferences;
   onStart: (mode?: MovementMode) => void;
   onTemporary: () => void;
+  stats: RechargeStats;
+  onQuests: () => void;
+  onMyTasks: () => void;
 }) {
   const [standingPromptOpen, setStandingPromptOpen] = useState(false);
-
   function choosePromptMode(mode: MovementMode) {
     setStandingPromptOpen(false);
     onStart(mode);
   }
-
-  return (
-    <div className="animate-rise space-y-6">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-normal text-leaf">{copy.app.name}</h1>
-      </header>
-
-      <section className="overflow-hidden rounded-[8px] bg-white shadow-soft">
-        <div className="relative min-h-[230px] bg-moss px-5 py-6">
-          <div className="absolute right-4 top-4 h-24 w-24 rounded-full border border-white/60" />
-          <div className="absolute bottom-5 right-7 h-28 w-16 rounded-full bg-paper/70" />
-          <div className="relative max-w-[280px] space-y-3">
-            <div className="inline-flex items-center gap-1 rounded-full bg-white/75 px-3 py-1 text-xs text-leaf">
-              <Sparkles size={14} />
-              {copy.home.eyebrow}
-            </div>
-            <h2 className="text-4xl font-semibold leading-tight tracking-normal">{copy.home.heroTitle}</h2>
-            <p className="text-sm leading-6 text-ink/70">{copy.home.heroSubtitle}</p>
-          </div>
-        </div>
-        <div className="space-y-4 p-5">
-          <div className="rounded-[8px] bg-paper px-4 py-3">
-            <p className="text-sm leading-6 text-ink/80">
-              {copy.home.recommendationPrefix}{preferenceSummary(preferences)}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              className="flex min-h-40 flex-col rounded-[10px] border border-white/35 bg-gradient-to-br from-leaf to-[#5f7f63] px-4 py-4 text-left text-white shadow-[0_7px_0_#4f6f54,0_15px_28px_rgba(47,50,45,0.18)] transition-[transform,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[0_9px_0_#4f6f54,0_19px_34px_rgba(47,50,45,0.2)] active:translate-y-1 active:shadow-[0_2px_0_#4f6f54,0_8px_16px_rgba(47,50,45,0.14)]"
-              onClick={() => setStandingPromptOpen(true)}
-              type="button"
-            >
-              <span className="block text-lg font-semibold">{copy.home.startSeated}</span>
-              <span className="mt-2 block text-xs leading-5 text-white/80">{copy.home.seatedDescription}</span>
-              <span className="mt-auto self-end text-sm font-semibold">{copy.home.startAction}</span>
-            </button>
-            <button
-              className="flex min-h-40 flex-col rounded-[10px] border border-white/70 bg-gradient-to-br from-[#e5efd8] to-moss px-4 py-4 text-left text-ink shadow-[0_7px_0_#bfd0ad,0_15px_28px_rgba(47,50,45,0.14)] transition-[transform,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[0_9px_0_#bfd0ad,0_19px_34px_rgba(47,50,45,0.17)] active:translate-y-1 active:shadow-[0_2px_0_#bfd0ad,0_8px_16px_rgba(47,50,45,0.11)]"
-              onClick={() => onStart("standing")}
-              type="button"
-            >
-              <span className="block text-lg font-semibold">{copy.home.startStanding}</span>
-              <span className="mt-2 block text-xs leading-5 text-ink/65">{copy.home.standingDescription}</span>
-              <span className="mt-auto self-end text-sm font-semibold text-leaf">{copy.home.startAction}</span>
-            </button>
-          </div>
-          <button className="w-full rounded-full bg-white/85 px-5 py-4 text-base font-semibold text-ink shadow-sm transition duration-150 hover:-translate-y-0.5 active:translate-y-0.5 active:scale-[0.99]" onClick={onTemporary} type="button">
-            {copy.home.temporary}
-          </button>
-        </div>
-      </section>
-      {standingPromptOpen && (
-        <StandingPrompt
-          onSeated={() => choosePromptMode("seated")}
-          onStanding={() => choosePromptMode("standing")}
-        />
-      )}
-    </div>
-  );
+  return <div className="animate-rise recharge-home">
+    <header className="recharge-brand"><h1>MicroMove</h1><p>今天，也给自己一点恢复的空间。</p></header>
+    <button type="button" className="movement-entry" onClick={() => setStandingPromptOpen(true)}>
+      <span className="movement-label"><Footprints size={18} />身体回电</span>
+      <span className="movement-entry-title">动一下</span>
+      <span className="movement-entry-copy">暂时离开紧绷的状态，舒展一下身体。</span>
+      <span className="entry-arrow"><ArrowRight size={24} /></span>
+    </button>
+    <button type="button" className="quest-entry" onClick={onQuests}>
+      <RechargeBattery className="h-[70px] w-[52px] shrink-0 text-[#7e9467]" />
+      <span className="min-w-0 flex-1"><span className="quest-entry-title">回电任务</span><span className="quest-entry-copy">在日常中发现身心回电的小机会。</span></span>
+      <span className="entry-arrow"><ArrowRight size={23} /></span>
+    </button>
+    <section className="today-recharge" aria-label="今日回电">
+      <div className="flex items-center justify-between gap-3"><h2>今日回电</h2><span className="recharge-status"><Zap size={17} />{stats.rechargedToday ? "已回电" : "给自己一点空间"}</span></div>
+      <div className="today-recharge-counts">
+        <div><span><Footprints size={21} />微拉伸</span><p><strong>{stats.today.stretch}</strong> 次</p></div>
+        <div><span><Zap size={21} />回电任务</span><p><strong>{stats.today.tasks}</strong> 次</p></div>
+      </div>
+    </section>
+    <div className="home-task-shortcut"><button type="button" className="quest-link" onClick={onMyTasks}>我的任务 <ArrowRight size={14} /></button></div>
+    {standingPromptOpen && <StandingPrompt onSeated={() => choosePromptMode("seated")} onStanding={() => choosePromptMode("standing")} onClose={() => setStandingPromptOpen(false)} preferences={preferences} onTemporary={onTemporary} />}
+  </div>;
 }
 
 function StandingPrompt({
   onSeated,
-  onStanding
+  onStanding,
+  onClose,
+  preferences,
+  onTemporary
 }: {
   onSeated: () => void;
   onStanding: () => void;
+  onClose: () => void;
+  preferences: Preferences;
+  onTemporary: () => void;
 }) {
   const [tipIndex, setTipIndex] = useState(0);
   const currentTip = copy.home.standingPromptTips[tipIndex];
@@ -1113,7 +1122,9 @@ function StandingPrompt({
         aria-modal="true"
         className="w-full max-w-md animate-rise rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_24px_80px_rgba(47,50,45,0.24)]"
         role="dialog"
+        aria-label="选择坐姿或站姿"
       >
+        <div className="mb-3 flex items-center justify-between"><span className="text-sm font-semibold text-leaf">这次想怎么动？</span><button type="button" aria-label="关闭姿势选择" className="quest-icon" onClick={onClose}><X size={18} /></button></div>
         <div className="rounded-[18px] bg-moss/80 px-4 py-4">
           <p className="text-xs font-semibold text-leaf">久坐打断提醒</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-normal">
@@ -1128,6 +1139,7 @@ function StandingPrompt({
           </p>
         </div>
 
+        <div className="mt-4 rounded-xl bg-paper p-3"><p className="text-sm leading-6">{copy.home.recommendationPrefix}{preferenceSummary(preferences)}</p><button type="button" className="quest-link mt-2" onClick={onTemporary}>本次调整</button></div>
         <div className="mt-4 grid gap-3">
           <button
             className="min-h-14 w-full rounded-full bg-leaf px-5 py-4 text-base font-semibold text-white shadow-soft transition hover:-translate-y-0.5 active:translate-y-0.5"
@@ -1911,6 +1923,7 @@ function DetailHeroImage({ exercise }: { exercise: Exercise }) {
 function Completion({
   session,
   sessions,
+  stats,
   mode,
   likedExerciseGroups,
   onHome,
@@ -1919,6 +1932,7 @@ function Completion({
 }: {
   session: CompletedSession;
   sessions: CompletedSession[];
+  stats: RechargeStats;
   mode: "regular" | "single" | "replay";
   likedExerciseGroups: LikedExerciseGroups;
   onHome: () => void;
@@ -1963,7 +1977,7 @@ function Completion({
 
       <section className="grid grid-cols-2 gap-3">
         <Stat label={copy.completion.todayTotal} value={formatDuration(todayTotalSec(sessions))} />
-        <Stat label={copy.completion.streak} value={copy.common.days(calculateStreak(sessions))} />
+        <Stat label={copy.completion.streak} value={copy.common.days(stats.streak)} />
         <Stat label={copy.completion.movementCount} value={copy.common.movements(session.movementCount)} />
         <Stat label={copy.completion.targetAreas} value={copy.common.targetPriority(areaLabels(session.targetAreas))} />
       </section>
@@ -2251,25 +2265,17 @@ function ReminderSettingsScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-function ProfileScreen({
-  preferences,
-  sessions,
-  todaySec,
-  streak,
-  onEdit,
-  onReminder
-}: {
+function ProfileScreen({ preferences, stats, onEdit, onReminder, onMyTasks }: {
   preferences: Preferences;
-  sessions: CompletedSession[];
-  todaySec: number;
-  streak: number;
+  stats: RechargeStats;
   onEdit: () => void;
   onReminder: () => void;
+  onMyTasks: () => void;
 }) {
   const [widgetOpen, setWidgetOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(true);
   const [vibrationOn, setVibrationOn] = useState(true);
-  const completedDates = useMemo(() => new Set(sessions.map((session) => session.date)), [sessions]);
+  const completedDates = stats.dates;
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -2303,11 +2309,19 @@ function ProfileScreen({
             <p className="mb-2 text-right text-xs font-semibold text-muted">{monthLabel}</p>
             <div className="grid grid-cols-7 gap-1">
               {calendarCells.map((cell, index) => (
-                <span aria-label={cell ? `${cell.day}日${cell.completed ? "已完成" : ""}` : undefined} className={cn("grid aspect-square place-items-center rounded-[5px] text-[9px]", cell?.completed ? "bg-leaf font-semibold text-white" : cell ? "bg-moss/55 text-muted" : "bg-transparent")} key={index}>{cell?.day}</span>
+                <span aria-label={cell ? `${cell.day}日${cell.completed ? "已回电" : ""}` : undefined} className={cn("grid aspect-square place-items-center rounded-[5px] text-[9px]", cell?.completed ? "bg-leaf font-semibold text-white" : cell ? "bg-moss/55 text-muted" : "bg-transparent")} key={index}>{cell?.day}</span>
               ))}
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="rounded-[22px] bg-white/85 p-5 shadow-soft">
+        <h2 className="font-semibold">回电记录</h2>
+        <p className="mt-2 text-xs text-muted">累计完成次数</p>
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">{[["微拉伸", stats.total.stretch], ["身体回电", stats.total.physical], ["精神回电", stats.total.mental]].map(([label, count]) => <div key={label}><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold text-[#496c48]">{count}<span className="ml-1 text-xs text-muted">次</span></p></div>)}</div>
+        <p className="mt-5 text-sm text-muted">累计运动时长 <span className="font-semibold text-ink">{formatDuration(stats.total.seconds)}</span></p>
+        <button type="button" className="mt-5 flex min-h-12 w-full items-center justify-between rounded-2xl bg-moss/50 px-4 font-semibold" onClick={onMyTasks}><span className="inline-flex items-center gap-2"><ClipboardList size={19} />我的任务</span><ChevronRight size={18} /></button>
       </section>
 
       <section className="space-y-4 rounded-[22px] bg-white/85 p-4 shadow-soft">
@@ -2317,8 +2331,8 @@ function ProfileScreen({
           <p className="mt-1 text-sm font-semibold leading-6">{fullPreferenceSummary(preferences)}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Stat label={copy.profile.todayTotal} value={formatDuration(todaySec)} />
-          <Stat label={copy.profile.streak} value={copy.common.days(streak)} />
+          <Stat label={copy.profile.todayTotal} value={formatDuration(stats.today.seconds)} />
+          <Stat label={copy.profile.streak} value={copy.common.days(stats.streak)} />
         </div>
         <button className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-leaf px-4 py-4 text-sm font-semibold text-white" onClick={onEdit} type="button">
           <SlidersHorizontal size={17} />{copy.profile.editPreferences}

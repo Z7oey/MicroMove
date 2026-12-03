@@ -86,7 +86,7 @@ export const copy = {
     startAction: "开始 →",
     temporary: "本次调整",
     editPreferences: "修改长期偏好",
-    todayTotal: "今日累计",
+    todayTotal: "今日运动时长",
     streak: "连续天数"
   },
   player: {
@@ -119,7 +119,7 @@ export const copy = {
     again: "再来一组",
     backLibrary: "回动作库",
     backProfile: "回到我的",
-    todayTotal: "今日累计",
+    todayTotal: "今日运动时长",
     streak: "连续天数",
     movementCount: "完成动作",
     targetAreas: "重点部位",
@@ -146,10 +146,10 @@ export const copy = {
   },
   profile: {
     currentPreferences: "当前偏好",
-    todayTotal: "今日累计",
+    todayTotal: "今日运动时长",
     streak: "连续天数",
     editPreferences: "修改长期偏好",
-    cumulativeDays: "累计运动",
+    cumulativeDays: "累计回电",
     preferencesAndRecords: "偏好",
     settings: "偏好设置",
     reminder: "提醒",

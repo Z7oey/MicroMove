@@ -1,3 +1,4 @@
+import type { QuestRoute } from "./recharge/types";
 import type {
   Exercise,
   ExerciseCategory,
@@ -77,6 +78,7 @@ export type SessionPlan = {
 export type Tab = "home" | "library" | "profile";
 
 export type AppView =
+  | { name: "quests"; origin: "home" | "profile"; route: QuestRoute }
   | { name: "onboarding" }
   | { name: "home" }
   | { name: "temporary" }

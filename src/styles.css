@@ -66,3 +66,59 @@ button {
     transform: translateY(-4px);
   }
 }
+
+/* Recharge Quest: keep original screens and player styles scoped and intact. */
+.recharge-home { padding: 12px 0 0; color: #29322a; }
+.recharge-brand { padding: 2px 7px 0; margin-bottom: 30px; }
+.recharge-brand h1 { margin: 0; color: #466b45; font-size: 34px; font-weight: 750; letter-spacing: -.8px; }
+.recharge-brand p { margin: 5px 0 0; color: #6a6d66; font-size: 15px; line-height: 1.8; }
+.movement-entry { position: relative; display: flex; flex-direction: column; width: 100%; padding: 23px 24px 26px; border-radius: 24px; background: #e5eadb; text-align: left; }
+.movement-label { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; border-radius: 30px; padding: 7px 13px; background: #ffffffc9; font-size: 13px; font-weight: 600; color: #466b45; }
+.movement-entry-title { font-size: 43px; font-weight: 750; letter-spacing: 1px; line-height: 1.5; margin-top: 8px; }
+.movement-entry-copy { color: #73796d; font-size: 14px; line-height: 1.8; max-width: 85%; margin-top: 4px; }
+.entry-arrow { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; flex-shrink: 0; color: white; background: #708a62; }
+.movement-entry .entry-arrow { position: absolute; right: 24px; top: 90px; }
+.quest-entry { display: flex; align-items: center; gap: 13px; width: 100%; margin-top: 16px; padding: 23px 21px; border-radius: 24px; text-align: left; background: #ffffffb8; box-shadow: 0 9px 28px #34442b04; }
+.quest-entry-title { display: block; font-size: 28px; line-height: 1.4; font-weight: 750; letter-spacing: 1px; }
+.quest-entry-copy { display: block; margin-top: 5px; color: #777a70; font-size: 13px; line-height: 1.7; }
+.today-recharge { margin-top: 18px; padding: 21px 20px; border-radius: 24px; background: #ffffffb8; }
+.today-recharge h2 { font-size: 22px; font-weight: 700; }
+.recharge-status { display: inline-flex; align-items: center; gap: 4px; color: #496c48; font-size: 11px; }
+.today-recharge-counts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; }
+.today-recharge-counts > div { text-align: center; }
+.today-recharge-counts > div + div { border-left: 1px solid #e7e6df; }
+.today-recharge-counts span { display: inline-flex; align-items: center; gap: 7px; color: #6a6d66; font-size: 14px; }
+.today-recharge-counts svg { color: #496c48; }
+.today-recharge-counts p { color: #6a6d66; font-size: 14px; margin-top: 3px; }
+.today-recharge-counts strong { font-size: 34px; color: #496c48; font-weight: 650; margin-right: 4px; }
+.home-task-shortcut { display: flex; justify-content: flex-end; padding: 14px 8px 0; }
+.home-task-shortcut .quest-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.quest-page { padding: 6px 0 28px; }
+.quest-header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 24px; gap: 8px; }
+.quest-icon { width: 42px; height: 42px; display: inline-grid; place-items: center; border-radius: 50%; }
+.quest-icon:hover { background: #dde8ce80; }
+.quest-link { color: #496c48; font-size: 14px; font-weight: 600; }
+.quest-card { border-radius: 26px; padding: 24px; background: #fffdf9; box-shadow: 0 12px 35px #34442b08; }
+.quest-type { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 24px; background: #e9eedf; color: #496c48; font-size: 12px; font-weight: 600; }
+.quest-heart { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #777a70; flex-shrink: 0; }
+.quest-heart.is-favorite { color: #bc725f; background: #f5ebe4; }
+.quest-note { padding: 18px; margin-top: 26px; border-radius: 18px; background: #eef1e7; font-size: 14px; color: #66705f; }
+.quest-actions { display: grid; gap: 12px; margin-top: 24px; }
+.quest-primary, .quest-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border-radius: 30px; min-height: 50px; padding: 13px 18px; font-weight: 600; font-size: 15px; }
+.quest-primary { background: #587951; color: #fff; }
+.quest-secondary { background: #e9eedf; color: #466b45; }
+.quest-empty { padding: 40px 22px; border-radius: 24px; text-align: center; background: #ffffffa8; color: #73796d; line-height: 1.9; }
+.quest-feedback { display: flex; gap: 12px; align-items: center; padding: 18px; margin-bottom: 20px; background: #e5eadb; border-radius: 20px; color: #466b45; font-weight: 600; }
+.quest-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; border-radius: 30px; padding: 5px; background: #eceee5; margin-bottom: 24px; }
+.quest-tabs button { padding: 11px 3px; border-radius: 30px; color: #777a70; font-size: 14px; }
+.quest-tabs button.selected { background: #fffdf9; color: #466b45; box-shadow: 0 3px 9px #34442b0a; font-weight: 600; }
+.quest-list-card { padding: 21px; border-radius: 24px; background: #fffdf9; }
+button:focus-visible { outline: 3px solid #879e6e; outline-offset: 4px; }
+@media (max-width: 360px) {
+  .quest-entry { gap: 10px; padding: 21px 16px; }
+  .quest-entry-title { font-size: 24px; }
+  .quest-entry-copy { font-size: 12px; }
+  .recharge-brand h1 { font-size: 32px; }
+  .quest-card { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .animate-rise, .animate-float { animation: none; } }

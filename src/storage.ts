@@ -66,7 +66,8 @@ export function loadSessions(): CompletedSession[] {
     source: session.source === "exercise_library" ? "exercise_library" : "home_recommendation"
   }));
   const validSessions = normalizedSessions.filter(isValidCompletedSession);
-  if (validSessions.length !== storedSessions.length) saveSessions(validSessions);
+  // Reading historical data must never delete stored records. Invalid sessions stay
+  // in storage and are excluded from valid-completion views and statistics only.
   return validSessions;
 }
 
@@ -75,9 +76,9 @@ export function saveSessions(sessions: CompletedSession[]) {
 }
 
 export function appendSession(session: CompletedSession): CompletedSession[] {
-  const next = [session, ...loadSessions()];
-  saveSessions(next);
-  return next;
+  const stored = readJson<CompletedSession[]>(SESSIONS_KEY, []);
+  saveSessions([session, ...stored]);
+  return loadSessions();
 }
 
 export function loadAbandonedSessions(): AbandonedSession[] {
