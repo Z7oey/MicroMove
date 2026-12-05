@@ -1076,19 +1076,21 @@ function HomeScreen({ preferences, onStart, onTemporary, stats, onQuests, onMyTa
       <span className="movement-entry-copy">暂时离开紧绷的状态，舒展一下身体。</span>
       <span className="entry-arrow"><ArrowRight size={24} /></span>
     </button>
+    <section className="quest-entry-card" aria-label="回电任务入口">
+    <div className="home-task-shortcut"><button type="button" className="quest-link" onClick={onMyTasks}>我的任务 <ArrowRight size={14} /></button></div>
     <button type="button" className="quest-entry" onClick={onQuests}>
       <RechargeBattery className="h-[70px] w-[52px] shrink-0 text-[#7e9467]" />
       <span className="min-w-0 flex-1"><span className="quest-entry-title">回电任务</span><span className="quest-entry-copy">在日常中发现身心回电的小机会。</span></span>
       <span className="entry-arrow"><ArrowRight size={23} /></span>
     </button>
+    </section>
     <section className="today-recharge" aria-label="今日回电">
-      <div className="flex items-center justify-between gap-3"><h2>今日回电</h2><span className="recharge-status"><Zap size={17} />{stats.rechargedToday ? "已回电" : "给自己一点空间"}</span></div>
+      <div className="flex items-center justify-between gap-3"><h2>今日回电</h2>{stats.rechargedToday && <span className="recharge-status"><Zap size={17} />已回电</span>}</div>
       <div className="today-recharge-counts">
         <div><span><Footprints size={21} />微拉伸</span><p><strong>{stats.today.stretch}</strong> 次</p></div>
         <div><span><Zap size={21} />回电任务</span><p><strong>{stats.today.tasks}</strong> 次</p></div>
       </div>
     </section>
-    <div className="home-task-shortcut"><button type="button" className="quest-link" onClick={onMyTasks}>我的任务 <ArrowRight size={14} /></button></div>
     {standingPromptOpen && <StandingPrompt onSeated={() => choosePromptMode("seated")} onStanding={() => choosePromptMode("standing")} onClose={() => setStandingPromptOpen(false)} preferences={preferences} onTemporary={onTemporary} />}
   </div>;
 }
