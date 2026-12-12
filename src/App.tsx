@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,10 @@ import {
   Check,
   ChevronRight,
   ClipboardList,
+  Clock3,
+  Layers3,
+  Share2,
+  Clapperboard,
   Grid2X2,
   Heart,
   Home,
@@ -77,14 +81,16 @@ import type {
   Tab,
   TargetArea
 } from "./types";
-import { formatDuration, todayTotalSec } from "./utils";
-import { QuestScreens, RechargeBattery } from "./recharge/QuestScreens";
+import { formatDuration } from "./utils";
+import { changeGroupDuration, changeMovementDuration, DEFAULT_MOVEMENT_SEC, durationCapacity, GROUP_STEP_SEC, MAX_MOVEMENT_SEC, MIN_MOVEMENT_SEC, movementTotal, normalizeMovements, normalizeSessionPlan } from "./sessionDuration";
+import { QuestScreens } from "./recharge/QuestScreens";
 import { loadQuestState, QUEST_STORAGE_KEY } from "./recharge/storage";
 import { rechargeStats, type RechargeStats } from "./recharge/stats";
 import { copy } from "./copy";
 import { longTermDurationOptions, longTermTargetAreas } from "./preferences";
 import { RechargeCalendar } from "./recharge/RechargeCalendar";
 import { rechargeMonth } from "./recharge/calendar";
+import { advancePlayback, initialPlayback, type PlaybackAction, type PlaybackState } from "./playback";
 
 type PreferenceDraft = Pick<
   Preferences,
@@ -144,9 +150,7 @@ function preferenceSummary(
 ) {
   return copy.common.preferenceSummary(
     preferences.sessionDurationSec,
-    areaLabels(preferences.targetAreas),
-    preferences.space,
-    preferences.intensity
+    areaLabels(preferences.targetAreas)
   );
 }
 
@@ -261,7 +265,7 @@ function App() {
     });
   }
 
-  function persistPreferences(draft: PreferenceDraft, returnTo: "home" | "profile" = "home") {
+  function persistPreferences(draft: PreferenceDraft, returnTo: "home" | "profile" = "home", startFirstSession = false) {
     const { movementMode: _movementMode, ...preferenceValues } = draft;
     const next: Preferences = {
       ...preferenceValues,
@@ -271,20 +275,24 @@ function App() {
     savePreferences(next);
     setPreferences(next);
     setActiveTab(returnTo);
+    if (startFirstSession) {
+      startFromPreferences(undefined, next, true);
+      return;
+    }
     setView({ name: "home" });
   }
 
-  function startFromPreferences(mode?: MovementMode) {
-    if (!preferences) return;
+  function startFromPreferences(mode?: MovementMode, selectedPreferences: Preferences | null = preferences, immediately = false) {
+    if (!selectedPreferences) return;
     const spaceOverride: ExerciseSpace =
       mode === "seated"
         ? "小空间"
-        : preferences.space === "小空间"
+        : selectedPreferences.space === "小空间"
           ? "中空间"
-          : preferences.space;
+          : selectedPreferences.space;
     const modePreferences = mode
       ? {
-          ...preferences,
+          ...selectedPreferences,
           movementMode: mode,
           space: spaceOverride,
           recentExerciseIds: recommendationHistory(),
@@ -293,7 +301,7 @@ function App() {
           likedExerciseGroups
         }
       : {
-          ...preferences,
+          ...selectedPreferences,
           recentExerciseIds: recommendationHistory(),
           lastSessionFirstExerciseId: recommendationHistoryRef.current.lastSessionFirstExerciseId,
           lastSessionExerciseIds: recommendationHistoryRef.current.lastSessionExerciseIds,
@@ -301,7 +309,9 @@ function App() {
         };
     const plan = generateSession(modePreferences);
     rememberRecommendation(plan);
-    setView({ name: "session-preview", session: plan });
+    setView(immediately
+      ? { name: "player", session: normalizeSessionPlan(plan) }
+      : { name: "session-preview", session: plan });
   }
 
   function startTemporary(draft: PreferenceDraft) {
@@ -357,8 +367,12 @@ function App() {
       completedIds.length === requiredIds.length &&
       requiredIds.every((exerciseId) => completedIds.includes(exerciseId));
 
-    if (!completedEveryExercise || actualCompletedSec <= 0) {
-      setView({ name: "home" });
+    if (!completedEveryExercise || actualCompletedSec < plan.session.plannedDurationSec) {
+      setView({ name: "completion", incomplete: true,
+        session: { ...createCompletedSession(plan.session, actualCompletedSec, completedIds),
+          targetAreas: [] },
+        mode: plan.session.source === "single" ? "single" : plan.session.source === "replay" ? "replay" : "regular",
+        movementMode: plan.session.preferences.movementMode });
       return;
     }
     if (completedPlanIds.current.has(plan.session.id)) return;
@@ -386,13 +400,15 @@ function App() {
   function abandonSession(
     plan: AppView & { name: "player" },
     actualCompletedSec: number,
-    currentExerciseIndex: number
+    currentExerciseIndex: number,
+    completedExerciseIds: string[] = []
   ) {
     if (plan.session.source !== "single") {
       const abandoned = createAbandonedSession(
         plan.session,
         actualCompletedSec,
-        currentExerciseIndex
+        currentExerciseIndex,
+        completedExerciseIds
       );
       setAbandonedSessions(appendAbandonedSession(abandoned));
     }
@@ -402,7 +418,7 @@ function App() {
   if (view.name === "onboarding") {
     return (
       <Shell hideNav>
-        <Onboarding onSubmit={(draft) => persistPreferences(draft, "home")} />
+        <Onboarding onSubmit={(draft) => persistPreferences(draft, "home", true)} />
       </Shell>
     );
   }
@@ -434,8 +450,8 @@ function App() {
           onComplete={(actualCompletedSec, completedExerciseIds) =>
             completeSession(view, actualCompletedSec, completedExerciseIds)
           }
-          onExit={(actualCompletedSec, currentExerciseIndex) =>
-            abandonSession(view, actualCompletedSec, currentExerciseIndex)
+          onExit={(actualCompletedSec, currentExerciseIndex, completedExerciseIds) =>
+            abandonSession(view, actualCompletedSec, currentExerciseIndex, completedExerciseIds)
           }
           onToggleLike={toggleLikedExerciseGroup}
         />
@@ -477,7 +493,7 @@ function App() {
             setActiveTab("library");
             setView({ name: "home" });
           }}
-          onStart={(session) => setView({ name: "player", session })}
+          onStart={(session) => setView({ name: "player", session: normalizeSessionPlan(session) })}
         />
       </Shell>
     );
@@ -501,9 +517,8 @@ function App() {
       <Shell hideNav>
         <Completion
           session={view.session}
-          sessions={sessions}
-          stats={stats}
           mode={view.mode}
+          incomplete={view.incomplete}
           likedExerciseGroups={likedExerciseGroups}
           onHome={() => {
             setActiveTab(view.mode === "single" ? "library" : "home");
@@ -654,11 +669,11 @@ function Shell({
         {children}
       </main>
       {!hideNav && activeTab && onTabChange && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-black/5 bg-paper/90 px-4 py-3 backdrop-blur">
+        <nav className={cn("fixed inset-x-0 bottom-0 z-20 border-t border-black/5 bg-paper/90 px-4 py-3 backdrop-blur", activeTab === "home" && "home-navigation")}>
           <div className="mx-auto grid max-w-md grid-cols-3 gap-2 rounded-full bg-white/70 p-1 shadow-soft">
-            <TabButton icon={<Home size={18} />} label={copy.tabs.home} active={activeTab === "home"} onClick={() => onTabChange("home")} />
-            <TabButton icon={<LibraryBig size={18} />} label={copy.tabs.library} active={activeTab === "library"} onClick={() => onTabChange("library")} />
-            <TabButton icon={<UserRound size={18} />} label={copy.tabs.profile} active={activeTab === "profile"} onClick={() => onTabChange("profile")} />
+            <TabButton homeStyle={activeTab === "home"} icon={<Home size={18} />} label={copy.tabs.home} active={activeTab === "home"} onClick={() => onTabChange("home")} />
+            <TabButton homeStyle={activeTab === "home"} icon={<LibraryBig size={18} />} label={copy.tabs.library} active={activeTab === "library"} onClick={() => onTabChange("library")} />
+            <TabButton homeStyle={activeTab === "home"} icon={<UserRound size={18} />} label={copy.tabs.profile} active={activeTab === "profile"} onClick={() => onTabChange("profile")} />
           </div>
         </nav>
       )}
@@ -667,11 +682,13 @@ function Shell({
 }
 
 function TabButton({
+  homeStyle = false,
   icon,
   label,
   active,
   onClick
 }: {
+  homeStyle?: boolean;
   icon: ReactNode;
   label: string;
   active: boolean;
@@ -680,8 +697,8 @@ function TabButton({
   return (
     <button
       className={cn(
-        "flex h-14 flex-col items-center justify-center gap-1 rounded-full text-sm transition",
-        active ? "font-semibold text-[#466b45]" : "text-muted hover:bg-moss/40"
+        homeStyle ? "home-navigation-item" : "flex h-14 flex-col items-center justify-center gap-1 rounded-full text-sm transition",
+        homeStyle && active ? "home-navigation-item--active" : active ? "font-semibold text-[#466b45]" : "text-muted hover:bg-moss/40"
       )}
       onClick={onClick}
       type="button"
@@ -1086,29 +1103,39 @@ function HomeScreen({ preferences, onStart, onTemporary, stats, onQuests, onMyTa
     setStandingPromptOpen(false);
     onStart(mode);
   }
-  return <div className="animate-rise recharge-home">
-    <header className="recharge-brand"><h1>MicroMove</h1><p>今天，也给自己一点恢复的空间。</p></header>
-    <button type="button" className="movement-entry" onClick={() => setStandingPromptOpen(true)}>
-      <span className="movement-label"><Footprints size={18} />身体回电</span>
-      <span className="movement-entry-title">动一下</span>
+  return <div className="animate-rise recharge-home recharge-home--v2">
+    <header className="recharge-brand"><h1>MicroMove</h1><span className="home-duration">今日{formatDuration(stats.today.seconds).replaceAll(" ", "")}</span></header>
+    <section className="movement-entry" aria-label="工作间隙放松展示">
+      <span className="home-hero-row">
+        <span className="home-hero-heading">
+          <span className="movement-label"><Sparkles size={18} fill="currentColor" />工作间隙</span>
+          <span className="home-hero-lead">刚忙完，简单</span>
+          <span className="movement-entry-title"><strong className="home-relax-word">放松</strong><span className="home-relax-suffix">一下</span></span>
+        </span>
+        <img className="home-mascot" src="/assets/mimo/mimo-home-v1.png" alt="" aria-hidden="true" />
+      </span>
       <span className="movement-entry-copy">暂时离开紧绷的状态，舒展一下身体。</span>
-      <span className="entry-arrow"><ArrowRight size={24} /></span>
-    </button>
-    <section className="quest-entry-card" aria-label="回电任务入口">
-    <div className="home-task-shortcut"><button type="button" className="quest-link" onClick={onMyTasks}>我的任务 <ArrowRight size={14} /></button></div>
-    <button type="button" className="quest-entry" onClick={onQuests}>
-      <RechargeBattery className="h-[70px] w-[52px] shrink-0 text-[#7e9467]" />
-      <span className="min-w-0 flex-1"><span className="quest-entry-title">回电任务</span><span className="quest-entry-copy">在日常中发现身心回电的小机会。</span></span>
-      <span className="entry-arrow"><ArrowRight size={23} /></span>
-    </button>
+      <span className="home-tags"><span>{preferences.intensity === "温和" ? "低强度" : "中等强度"}</span><span>{formatDuration(preferences.sessionDurationSec)}</span><span>办公室友好</span></span>
     </section>
     <section className="today-recharge" aria-label="今日回电">
-      <div className="flex items-center justify-between gap-3"><h2>今日回电</h2>{stats.rechargedToday && <span className="recharge-status"><Zap size={17} />已回电</span>}</div>
+      <h2>今日回电</h2>
       <div className="today-recharge-counts">
-        <div><span><Footprints size={21} />微拉伸</span><p><strong>{stats.today.stretch}</strong> 次</p></div>
-        <div><span><Zap size={21} />回电任务</span><p><strong>{stats.today.tasks}</strong> 次</p></div>
+        <div><Footprints size={20} /><span>微拉伸 <strong>{stats.today.stretch}</strong>次</span></div>
+        <div><Zap size={21} /><span>回电任务 <strong>{stats.today.tasks}</strong>次</span></div>
       </div>
     </section>
+    <div className="home-action-cards">
+      <section className="movement-action-card">
+        <button type="button" className="home-card-link" onClick={onTemporary}>本次调整 <ArrowRight size={17} /></button>
+        <h2>动一下</h2><p>暂时离开紧绷的状态，舒展一下身体。</p>
+        <button type="button" className="home-card-start movement-start" aria-label="开始微拉伸" onClick={() => setStandingPromptOpen(true)}>开始</button>
+      </section>
+      <section className="quest-entry-card" aria-label="回电任务入口">
+        <div className="home-task-shortcut"><button type="button" className="home-card-link" onClick={onMyTasks}>我的任务 <ArrowRight size={17} /></button></div>
+        <h2>回电任务</h2><p>在日常中发现身心回电的小机会。</p>
+        <button type="button" className="home-card-start quest-entry" aria-label="开始回电任务" onClick={onQuests}>开始</button>
+      </section>
+    </div>
     {standingPromptOpen && <StandingPrompt onSeated={() => choosePromptMode("seated")} onStanding={() => choosePromptMode("standing")} onClose={() => setStandingPromptOpen(false)} preferences={preferences} onTemporary={onTemporary} />}
   </div>;
 }
@@ -1199,7 +1226,7 @@ function SessionPreview({
   onStart: (session: Extract<AppView, { name: "player" }>["session"]) => void;
 }) {
   const [sessionExercises, setSessionExercises] = useState(() =>
-    initialSession.exercises.map((exercise) => ({ ...exercise }))
+    normalizeMovements(initialSession.exercises)
   );
   const defaultName = `${areaLabels(initialSession.preferences.targetAreas).join("、")}轻松一下`;
   const [groupName, setGroupName] = useState(initialName ?? defaultName);
@@ -1210,7 +1237,8 @@ function SessionPreview({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const totalDuration = sessionExercises.reduce((total, exercise) => total + exercise.duration, 0);
+  const totalDuration = movementTotal(sessionExercises);
+  const capacity = durationCapacity(sessionExercises);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -1219,33 +1247,12 @@ function SessionPreview({
   }, [toastMessage]);
 
   function updateDuration(exerciseId: string, delta: number) {
-    setSessionExercises((current) =>
-      current.map((exercise) =>
-        exercise.id === exerciseId
-          ? { ...exercise, duration: Math.min(120, Math.max(5, exercise.duration + delta)) }
-          : exercise
-      )
-    );
+    setSessionExercises((current) => changeMovementDuration(current, exerciseId, delta));
     setSaved(false);
   }
 
   function adjustTotal(delta: number) {
-    setSessionExercises((current) => {
-      const next = current.map((exercise) => ({ ...exercise }));
-      let remaining = Math.abs(delta);
-      let cursor = 0;
-      while (remaining > 0 && next.length) {
-        const target = next[cursor % next.length];
-        const candidate = target.duration + Math.sign(delta) * 5;
-        if (candidate >= 5 && candidate <= 120) {
-          target.duration = candidate;
-          remaining -= 5;
-        }
-        cursor += 1;
-        if (cursor > next.length * 30) break;
-      }
-      return next;
-    });
+    setSessionExercises((current) => changeGroupDuration(current, delta));
     setSaved(false);
   }
 
@@ -1290,7 +1297,7 @@ function SessionPreview({
         initialExercises={sessionExercises}
         onCancel={() => setPickerOpen(false)}
         onDone={(nextExercises) => {
-          setSessionExercises(nextExercises);
+          setSessionExercises(normalizeMovements(nextExercises));
           setSaved(false);
           setPickerOpen(false);
         }}
@@ -1299,7 +1306,7 @@ function SessionPreview({
   }
 
   return (
-    <div className="animate-rise space-y-5 pb-28">
+    <div className="animate-rise space-y-5 pb-40">
       {toastMessage && (
         <div
           aria-live="polite"
@@ -1337,17 +1344,22 @@ function SessionPreview({
           <strong className="text-lg text-leaf">{copy.common.durationSec(totalDuration)}</strong>
         </div>
         <div className="mt-4 grid grid-cols-[44px_1fr_44px] items-center gap-3">
-          <button aria-label="减少总时长" className="grid h-11 w-11 place-items-center rounded-full bg-paper" onClick={() => adjustTotal(-15)} type="button">
+          <button aria-label="减少总时长" disabled={capacity.decrease < GROUP_STEP_SEC} className="grid h-11 w-11 place-items-center rounded-full bg-paper disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:opacity-40" onClick={() => adjustTotal(-15)} type="button">
             <Minus size={18} />
           </button>
           <div className="h-2 overflow-hidden rounded-full bg-moss/60">
-            <div className="h-full rounded-full bg-leaf" style={{ width: `${Math.min(100, Math.max(8, (totalDuration / 180) * 100))}%` }} />
+            <div className="h-full rounded-full bg-leaf" style={{ width: `${Math.min(100, Math.max(8, (totalDuration / Math.max(1, sessionExercises.length * MAX_MOVEMENT_SEC)) * 100))}%` }} />
           </div>
-          <button aria-label="增加总时长" className="grid h-11 w-11 place-items-center rounded-full bg-moss text-leaf" onClick={() => adjustTotal(15)} type="button">
+          <button aria-label="增加总时长" disabled={capacity.increase < GROUP_STEP_SEC} aria-describedby={capacity.increase < GROUP_STEP_SEC ? "duration-capacity-hint" : undefined} className="grid h-11 w-11 place-items-center rounded-full bg-moss text-leaf disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:opacity-40" onClick={() => adjustTotal(15)} type="button">
             <Plus size={18} />
           </button>
         </div>
       </section>
+
+      <div className="space-y-1 px-1 text-xs leading-5 text-muted">
+        <p>建议拉伸动作最长 35 秒</p>
+        {capacity.increase < GROUP_STEP_SEC && <p id="duration-capacity-hint">如需增加总时长，请添加动作。</p>}
+      </div>
 
       <section className="space-y-3 rounded-[20px] bg-white/85 p-4 shadow-soft">
         <div className="flex items-center justify-between">
@@ -1365,20 +1377,15 @@ function SessionPreview({
               <p className="mt-1 text-xs text-muted">{exercise.category} · {exercise.posture}</p>
             </div>
             <div className="flex items-center gap-1">
-              <button aria-label={`减少${exercise.name}时长`} className="grid h-8 w-8 place-items-center rounded-full bg-paper" onClick={() => updateDuration(exercise.id, -5)} type="button"><Minus size={14} /></button>
+              <button aria-label={`减少${exercise.name}时长`} disabled={exercise.duration <= MIN_MOVEMENT_SEC} className="grid h-8 w-8 place-items-center rounded-full bg-paper disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:opacity-40" onClick={() => updateDuration(exercise.id, -5)} type="button"><Minus size={14} /></button>
               <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{exercise.duration}s</span>
-              <button aria-label={`增加${exercise.name}时长`} className="grid h-8 w-8 place-items-center rounded-full bg-moss" onClick={() => updateDuration(exercise.id, 5)} type="button"><Plus size={14} /></button>
+              <button aria-label={`增加${exercise.name}时长`} disabled={exercise.duration >= MAX_MOVEMENT_SEC} className="grid h-8 w-8 place-items-center rounded-full bg-moss disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:opacity-40" onClick={() => updateDuration(exercise.id, 5)} type="button"><Plus size={14} /></button>
             </div>
           </article>
         ))}
       </section>
 
       <div className="grid gap-3">
-        <button className="w-full rounded-full bg-moss px-5 py-4 font-semibold text-leaf" onClick={() => { setNameDraft(groupName); setSaveDialogOpen(true); }} type="button">
-          {initialSavedGroupId
-            ? saved ? copy.preview.changesSaved : copy.preview.saveChanges
-            : saved ? copy.preview.saved : copy.preview.save}
-        </button>
         {initialSavedGroupId && (
           <button className="w-full rounded-full border border-coral/45 bg-white/75 px-5 py-4 font-semibold text-[#a85f51]" onClick={() => setDeleteDialogOpen(true)} type="button">
             {copy.preview.deleteGroup}
@@ -1419,6 +1426,11 @@ function SessionPreview({
           <Play className="mr-2 inline" size={17} fill="currentColor" />
           {copy.preview.start}
         </button>
+        <button className="mx-auto mt-2 block rounded-full px-4 py-2 text-xs font-medium text-leaf" onClick={() => { setNameDraft(groupName); setSaveDialogOpen(true); }} type="button">
+          {initialSavedGroupId
+            ? saved ? copy.preview.changesSaved : copy.preview.saveChanges
+            : saved ? copy.preview.saved : copy.preview.save}
+        </button>
       </div>
     </div>
   );
@@ -1434,7 +1446,7 @@ function ExercisePicker({
   onDone: (exercises: Exercise[]) => void;
 }) {
   const [selectedExercises, setSelectedExercises] = useState(() =>
-    initialExercises.map((exercise) => ({ ...exercise }))
+    normalizeMovements(initialExercises)
   );
   const [filter, setFilter] = useState<ExerciseCategory | typeof copy.library.all>(copy.library.all);
   const [detailGroupId, setDetailGroupId] = useState<string | null>(null);
@@ -1461,7 +1473,7 @@ function ExercisePicker({
     const existingIds = new Set(selectedExercises.map((exercise) => exercise.id));
     const additions = exerciseGroupExercises(group)
       .filter((exercise) => !existingIds.has(exercise.id))
-      .map((exercise) => ({ ...exercise }));
+      .map((exercise) => ({ ...exercise, duration: DEFAULT_MOVEMENT_SEC }));
     setSelectedExercises((current) => [...current, ...additions]);
   }
 
@@ -1536,152 +1548,60 @@ function ExercisePlayer({
   session: AppView & { name: "player" };
   likedExerciseGroups: LikedExerciseGroups;
   onComplete: (actualCompletedSec: number, completedExerciseIds?: string[]) => void;
-  onExit: (actualCompletedSec: number, currentExerciseIndex: number) => void;
+  onExit: (actualCompletedSec: number, currentExerciseIndex: number, completedExerciseIds: string[]) => void;
   onToggleLike: (groupId: string) => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const initialExercise = session.session.exercises[0];
-  const [phase, setPhase] = useState<"preparation" | "transition" | "exercise">("preparation");
-  const [preparationRemainingSec, setPreparationRemainingSec] = useState(5);
-  const [transitionRemainingSec, setTransitionRemainingSec] = useState(3);
-  const [remainingSec, setRemainingSec] = useState(() => initialExercise?.duration ?? 15);
-  const [running, setRunning] = useState(true);
-  const [actualCompletedSec, setActualCompletedSec] = useState(0);
-  const [finished, setFinished] = useState(false);
+  const [playback, dispatch] = useReducer(
+    (state: PlaybackState, action: PlaybackAction) => advancePlayback(state, action, session.session),
+    session.session,
+    initialPlayback
+  );
+  const { index, phase, preparationRemainingSec, transitionRemainingSec, remainingSec, running, actualCompletedSec, finished, completedExerciseIds } = playback;
   const [tipsOpen, setTipsOpen] = useState(false);
   const wasRunningBeforeTips = useRef(true);
-  const completedExerciseIds = useRef<string[]>([]);
+  const completionSent = useRef(false);
   const current = session.session.exercises[index];
   const total = session.session.exercises.length;
   const exerciseDurationSec = current.duration;
   const currentGroupId = groupIdForExercise(current.id);
   const currentLiked = Boolean(likedExerciseGroups[currentGroupId]);
-  const usesLibrarySideTransition = session.session.source === "single" && total > 1;
-
-  function recordCompletedExercise(exerciseId: string) {
-    if (completedExerciseIds.current.includes(exerciseId)) return completedExerciseIds.current;
-    completedExerciseIds.current = [...completedExerciseIds.current, exerciseId];
-    return completedExerciseIds.current;
-  }
 
   useEffect(() => {
-    if (!running || finished) return undefined;
-    const timer = window.setInterval(() => {
-      if (phase === "preparation") {
-        setPreparationRemainingSec((currentRemaining) => {
-          if (currentRemaining > 1) return currentRemaining - 1;
-          setPhase("exercise");
-          setRemainingSec(current.duration);
-          return 0;
-        });
-        return;
-      }
-      if (phase === "transition") {
-        setTransitionRemainingSec((currentRemaining) => {
-          if (currentRemaining > 1) return currentRemaining - 1;
-          showExercise(Math.min(index + 1, total - 1));
-          return 3;
-        });
-        return;
-      }
-      setRemainingSec((currentRemaining) => {
-        const nextRemaining = currentRemaining - 1;
-        setActualCompletedSec((currentActual) => {
-          const nextActual = currentActual + 1;
-          const nextCompletedIds = nextRemaining <= 0
-            ? recordCompletedExercise(current.id)
-            : completedExerciseIds.current;
-          if (nextRemaining <= 0 && index >= total - 1) {
-            setFinished(true);
-            setRunning(false);
-            window.setTimeout(() => onComplete(nextActual, nextCompletedIds), 0);
-          }
-          return nextActual;
-        });
-
-        if (nextRemaining <= 0) {
-          if (index < total - 1) {
-            if (usesLibrarySideTransition) {
-              window.setTimeout(() => {
-                setTipsOpen(false);
-                setPhase("transition");
-                setTransitionRemainingSec(3);
-              }, 0);
-            } else {
-              window.setTimeout(() => showExercise(index + 1), 0);
-            }
-          }
-          return current.duration;
-        }
-        return nextRemaining;
-      });
-    }, 1000);
+    if (!running || finished) return;
+    const timer = window.setInterval(() => dispatch({ type: "tick" }), 1000);
     return () => window.clearInterval(timer);
-  }, [current.id, current.duration, finished, index, onComplete, phase, running, total, usesLibrarySideTransition]);
+  }, [running, finished]);
 
-  function startExercise() {
-    setPhase("exercise");
-    setRemainingSec(current.duration);
-    setRunning(true);
-  }
+  useEffect(() => {
+    if (!finished || completionSent.current) return;
+    completionSent.current = true;
+    onComplete(actualCompletedSec, completedExerciseIds);
+  }, [finished, actualCompletedSec, completedExerciseIds, onComplete]);
 
-  function showExercise(nextIndex: number) {
-    const nextExercise = session.session.exercises[nextIndex];
-    if (!nextExercise) return;
-    setIndex(nextIndex);
-    setTipsOpen(false);
-    setRunning(true);
-    setPhase("exercise");
-    setRemainingSec(nextExercise.duration);
-  }
-
+  function startExercise() { dispatch({ type: "start" }); }
   function exitToHome() {
-    setRunning(false);
-    onExit(actualCompletedSec, index);
+    dispatch({ type: "running", value: false });
+    onExit(actualCompletedSec, index, completedExerciseIds);
   }
-
   function previous() {
-    if (index <= 0) return;
-    showExercise(index - 1);
+    if (index > 0) dispatch({ type: "show", index: index - 1 });
   }
-
   function skip() {
-    if (index >= total - 1) {
-      setFinished(true);
-      setRunning(false);
-      onComplete(actualCompletedSec, completedExerciseIds.current);
-      return;
-    }
-    if (usesLibrarySideTransition) {
-      setTipsOpen(false);
-      setPhase("transition");
-      setTransitionRemainingSec(3);
-      setRunning(true);
-      return;
-    }
-    showExercise(index + 1);
+    setTipsOpen(false);
+    dispatch({ type: "skip" });
   }
-
-  function cancelNextSide() {
-    setFinished(true);
-    setRunning(false);
-    onComplete(actualCompletedSec, completedExerciseIds.current);
-  }
-
-  function restart() {
-    setRemainingSec(exerciseDurationSec);
-    setRunning(true);
-  }
+  function cancelNextSide() { dispatch({ type: "finish" }); }
+  function restart() { dispatch({ type: "restart" }); }
 
   function openTips() {
     wasRunningBeforeTips.current = running;
-    setRunning(false);
+    dispatch({ type: "running", value: false });
     setTipsOpen(true);
   }
 
   function closeTips() {
     setTipsOpen(false);
-    setRunning(wasRunningBeforeTips.current);
+    dispatch({ type: "running", value: wasRunningBeforeTips.current });
   }
 
   const progressPercent = ((exerciseDurationSec - remainingSec) / exerciseDurationSec) * 100;
@@ -1800,7 +1720,7 @@ function ExercisePlayer({
         <IconButton
           icon={running ? <Pause size={18} /> : <Play size={18} />}
           label={running ? copy.player.pause : copy.player.resume}
-          onClick={() => setRunning((currentRunning) => !currentRunning)}
+          onClick={() => dispatch({ type: "toggle-running" })}
           primary
         />
         <IconButton icon={<SkipForward size={18} />} label={copy.player.skip} onClick={skip} />
@@ -1940,78 +1860,60 @@ function DetailHeroImage({ exercise }: { exercise: Exercise }) {
   );
 }
 
-function Completion({
-  session,
-  sessions,
-  stats,
-  mode,
-  likedExerciseGroups,
-  onHome,
-  onAgain,
-  onToggleLike
-}: {
+function Completion({ session, mode, incomplete = false, likedExerciseGroups, onHome, onAgain, onToggleLike }: {
   session: CompletedSession;
-  sessions: CompletedSession[];
-  stats: RechargeStats;
   mode: "regular" | "single" | "replay";
+  incomplete?: boolean;
   likedExerciseGroups: LikedExerciseGroups;
   onHome: () => void;
   onAgain: () => void;
   onToggleLike: (groupId: string) => void;
 }) {
-  const modeLabel =
-    mode === "single" ? copy.completion.singleMode : mode === "replay" ? copy.completion.replayMode : copy.completion.regularMode;
-  const primaryLabel = mode === "regular" ? copy.completion.regularPrimary : copy.completion.replayPrimary;
-  const secondaryLabel =
-    mode === "single" ? copy.completion.backLibrary : mode === "replay" ? copy.completion.backProfile : copy.completion.again;
-  const feedback =
-    mode === "regular"
-      ? copy.completion.regularFeedback
-      : copy.completion.feedback[session.movementCount % copy.completion.feedback.length];
+  const [shareStatus, setShareStatus] = useState("");
+  const secondaryLabel = mode === "single" ? copy.completion.backLibrary : mode === "replay" ? copy.completion.backProfile : copy.completion.again;
   const primaryGroupId = session.exerciseIds[0] ? groupIdForExercise(session.exerciseIds[0]) : undefined;
-
-  return (
-    <div className="flex min-h-[calc(100svh-40px)] animate-rise flex-col justify-between gap-8 py-6">
-      <section className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-moss text-leaf">
-            <Check size={28} />
-          </div>
-          {primaryGroupId && (
-            <LikeButton
-              liked={Boolean(likedExerciseGroups[primaryGroupId])}
-              label={likedExerciseGroups[primaryGroupId] ? copy.common.unlike : copy.common.like}
-              onClick={() => onToggleLike(primaryGroupId)}
-            />
-          )}
-        </div>
-        <div className="space-y-2">
-          {mode !== "regular" && <p className="text-sm font-medium text-leaf">{modeLabel}</p>}
-          <h1 className="text-4xl font-semibold leading-tight tracking-normal">
-            {primaryLabel} {formatDuration(session.actualCompletedSec)}
-          </h1>
-          <p className="text-base leading-7 text-muted">{feedback}</p>
-          <p className="text-base font-semibold leading-7 text-leaf">{copy.completion.sittingBreakFeedback}</p>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-2 gap-3">
-        <Stat label={copy.completion.todayTotal} value={formatDuration(todayTotalSec(sessions))} />
-        <Stat label={copy.completion.streak} value={copy.common.days(stats.streak)} />
-        <Stat label={copy.completion.movementCount} value={copy.common.movements(session.movementCount)} />
-        <Stat label={copy.completion.targetAreas} value={copy.common.targetPriority(areaLabels(session.targetAreas))} />
-      </section>
-
-      <div className="grid grid-cols-2 gap-3">
-        <button className="rounded-full bg-moss px-4 py-4 font-semibold text-ink" onClick={onHome} type="button">
-          {copy.completion.home}
-        </button>
-        <button className="rounded-full bg-leaf px-4 py-4 font-semibold text-white shadow-soft" onClick={onAgain} type="button">
-          {secondaryLabel}
-        </button>
-      </div>
+  const completedAreas = Array.from(new Set(session.exerciseIds.flatMap((id) => {
+    const exercise = exercises.find((item) => item.id === id);
+    return exercise ? [exercise.category] : [];
+  })));
+  const areas = areaLabels(completedAreas.length ? completedAreas : session.targetAreas).join("、") || "—";
+  async function shareCompletion() {
+    const text = `我在 MicroMove ${incomplete ? "结束了一次放松" : "完成了一组放松"}：${formatDuration(session.actualCompletedSec)}，${areas}，${session.movementCount} 个动作。再忙也没有忘记照顾自己。`;
+    try {
+      if (navigator.share) await navigator.share({ title: "MicroMove · 完成一组放松", text });
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setShareStatus("已复制分享文案");
+      } else setShareStatus("当前浏览器暂不支持分享");
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setShareStatus("暂时无法分享，请稍后再试");
+    }
+  }
+  return <div className="animate-rise completion-page">
+    <header className="completion-topbar">
+      <button type="button" className="completion-close" aria-label={copy.completion.home} onClick={onHome}><X size={20} /></button>
+      <span>MicroMove</span>
+      {primaryGroupId ? <LikeButton liked={Boolean(likedExerciseGroups[primaryGroupId])} label={likedExerciseGroups[primaryGroupId] ? copy.common.unlike : copy.common.like} onClick={() => onToggleLike(primaryGroupId)} /> : <span className="w-10" />}
+    </header>
+    <section className="completion-heading">
+      <div className="completion-character"><img src="/assets/mimo/mimo-complete-v1.png" alt="小电蝾螈开心地完成放松" /><span className="completion-badge"><Check size={14} />{incomplete ? "已结束" : mode === "replay" ? "回放结束" : "完成"}</span></div>
+      <h1>{incomplete ? "本次放松结束" : mode === "replay" ? copy.completion.replayMode : mode === "single" ? "恭喜你，完成一次放松" : "恭喜你，完成一组放松"}</h1>
+      <p>{session.movementCount ? `${areas}舒展一下，状态 up up！` : "这次也给自己留了一点空间。"}</p>
+    </section>
+    <section className="completion-metrics" aria-label="本次放松数据">
+      <div><span className="completion-metric-icon"><Clock3 size={23} /></span><h2>放松时长</h2><p>{formatDuration(session.actualCompletedSec)}</p></div>
+      <div><span className="completion-metric-icon"><UserRound size={23} /></span><h2>放松部位</h2><p>{areas}</p></div>
+      <div><span className="completion-metric-icon"><Layers3 size={23} /></span><h2>完成动作</h2><p>{session.movementCount}个动作</p></div>
+    </section>
+    <p className="completion-comparison"><Clapperboard size={25} /><span>1分钟放松 ≈ 刷3条短视频</span></p>
+    <p className="completion-reassurance">再忙也没有忘记照顾自己。</p>
+    <div className="completion-actions">
+      <button type="button" className="completion-continue" onClick={onHome}><Play size={16} fill="currentColor" />继续</button>
+      <button type="button" className="completion-share" onClick={shareCompletion}><Share2 size={18} />分享</button>
+      {shareStatus && <p role="status" className="text-center text-xs text-muted">{shareStatus}</p>}
+      <button type="button" className="completion-again" onClick={onAgain}>{secondaryLabel}</button>
     </div>
-  );
+  </div>;
 }
 
 function LibraryScreen({

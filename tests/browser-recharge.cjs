@@ -52,6 +52,9 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.getByRole('button', { name: '选择 1 分钟', exact: true }).click();
     await page.getByRole('button', { name: /肩颈/ }).click();
     await page.getByRole('button', { name: '开始我的第一组微运动' }).click();
+    await page.getByText('准备一下，马上开始', { exact: true }).waitFor();
+    await finishPractice(page);
+    await page.getByRole('button', { name: '继续', exact: true }).click();
     await page.locator('.movement-entry').waitFor();
     assert.equal(await page.locator('nav button').count(), 3);
     assert.deepEqual(errors, []);
@@ -64,12 +67,12 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.screenshot({ path: path.join(output, 'home-390.png'), fullPage: true });
     assert.equal(await page.locator('nav button').allTextContents().then(x => x.join('/')), '首页/动作库/我的');
     assert.equal(await page.locator('.today-recharge strong').allTextContents().then(x => x.join('/')), '0/0');
-    assert.equal(await page.locator('.recharge-home img').count(), 0);
+    assert.equal(await page.locator('.recharge-home img').count(), 1);
     assert(!(await page.locator('.recharge-home').innerText()).includes('%'));
     const before = await page.evaluate(() => localStorage.getItem('microMovement.preferences'));
-    await page.locator('.movement-entry').click();
+    await page.locator('.movement-start').click();
     await page.getByRole('dialog', { name: '选择坐姿或站姿' }).waitFor();
-    await page.getByRole('button', { name: '本次调整', exact: true }).click();
+    await page.getByRole('dialog', { name: '选择坐姿或站姿', exact: true }).getByRole('button', { name: '本次调整', exact: true }).click();
     await page.getByRole('heading', { name: '本次调整', exact: true }).waitFor();
     await page.getByRole('button', { name: '直接开始', exact: true }).click();
     await page.getByRole('button', { name: '开始跟练', exact: true }).waitFor();
@@ -145,7 +148,7 @@ async function finishPractice(page, maxSeconds = 140) {
   });
   for (const [mode, button] of [['坐姿', '这组坐着做'], ['站姿', '站起来做！']]) await run(`${mode}原推荐→预览→完整跟练→有效完成与统计`, async () => {
     const { ctx, page, errors } = await context();
-    await page.locator('.movement-entry').click();
+    await page.locator('.movement-start').click();
     await page.getByRole('button', { name: button, exact: true }).click();
     await page.getByRole('button', { name: '开始跟练', exact: true }).waitFor();
     await page.getByRole('button', { name: '开始跟练', exact: true }).click();
@@ -165,15 +168,18 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.getByRole('button', { name: '领取任务' }).click();
     await page.getByRole('button', { name: '我完成啦', exact: true }).click();
     await page.reload();
-    await page.locator('.movement-entry').click();
+    await page.locator('.movement-start').click();
     await page.getByRole('button', { name: '这组坐着做', exact: true }).click();
     await page.getByRole('button', { name: '开始跟练', exact: true }).click();
     await page.getByRole('button', { name: '立即开始', exact: true }).click();
-    for (let i=0;i<10;i++) {
-      const skip = page.getByRole('button', { name: '跳过', exact: true });
-      if (!(await skip.isVisible())) break;
-      await skip.click();
+    await page.getByRole('button', { name: '跳过', exact: true }).click();
+    for (let i=0;i<60 && !(await page.locator('.completion-page').isVisible());i++) {
+      await page.clock.runFor(1000);
+      await page.clock.runFor(20);
     }
+    await page.getByText('本次放松结束', { exact: true }).waitFor();
+    assert((await page.locator('.completion-metrics').innerText()).includes('1个动作'));
+    await page.getByRole('button', { name: '继续', exact: true }).click();
     await page.locator('.movement-entry').waitFor();
     assert.deepEqual(await page.locator('.today-recharge strong').allTextContents(), ['0', '1']);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('microMovement.sessions') || '[]').length), 0);
@@ -205,6 +211,8 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.getByRole('button', { name: '立即开始', exact: true }).click();
     for (let i = 0; i < 20 && !(await page.getByRole('button', { name: '取消另一侧' }).isVisible()); i++) await page.clock.runFor(1000);
     await page.getByRole('button', { name: '取消另一侧' }).click();
+    await page.getByText('本次放松结束', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '继续', exact: true }).click();
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('microMovement.sessions') || '[]').length), 1);
     await page.getByRole('button', { name: /颈部侧屈拉伸/ }).first().click();
     await page.getByRole('button', { name: '立即跟练', exact: true }).click();

@@ -1,0 +1,14 @@
+{
+  "tool": "built-in image_gen",
+  "references": "User-provided home and completion UI screenshots",
+  "assets": [
+    {
+      "path": "public/assets/mimo/mimo-home-v1.png",
+      "prompt": "Use case: illustration-story. Asset type: one transparent PNG mascot illustration for a mobile app home card. Input images: the two attached UI screenshots are character/style references only, not edit targets. Recreate ONLY the small friendly axolotl mascot shown in the screenshots: pale cream round head and short plump body, three soft rounded pink gill petals on each side of its head, dark brown clean hand-drawn outline, simple black oval eyes, pink cheeks and tiny curved smiling mouth, four tiny rounded limbs. Its slender mint-green tail ends in a small pale yellow electrical plug with two prongs. Calm standing front-facing pose like the first screenshot. Match the cute flat 2D pastel storybook drawing, no 3D. Isolated centered complete character with gills and entire plug visible, around 8% clear margin. No words, no labels, no app UI, no backdrop, no panel, no border, no watermark. Actual transparent background. This is an illustration asset, not an app mockup."
+    },
+    {
+      "path": "public/assets/mimo/mimo-complete-v1.png",
+      "prompt": "Use case: illustration-story. Asset type: one transparent PNG mascot illustration for a mobile app completion screen. Input images: the two UI screenshots are character/style references only. Recreate ONLY the friendly axolotl mascot in the second screenshot in a joyful little jumping pose: pale cream round head and plump small body, three rounded pale pink external gill petals per side, dark sage-brown clean hand-drawn outlines, closed happy crescent eyes, pink cheeks, open smiling mouth with tiny pink tongue, short arms raised and short feet lifted. Slim mint-green tail ending in a small pale yellow two-prong electrical plug. A few tiny pale yellow sparkle stars nearby, subtle small sage oval grounding shadow permitted. Match the simple soft pastel flat 2D illustration from the reference, not 3D. Keep full character and tail and stars inside frame with 8% clear margin. No Chinese or English text, no completion badge, no app UI, no panels, no background color, no watermark. Actual transparent background. This is a reusable isolated mascot asset, not a screenshot."
+    }
+  ]
+}

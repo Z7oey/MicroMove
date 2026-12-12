@@ -296,13 +296,17 @@ export function createCompletedSession(
 export function createAbandonedSession(
   plan: SessionPlan,
   actualCompletedSec: number,
-  currentExerciseIndex: number
+  currentExerciseIndex: number,
+  completedExerciseIds?: string[]
 ): AbandonedSession {
   const now = new Date();
-  const completedMovementCount = Math.min(
-    plan.exercises.length,
-    Math.floor(actualCompletedSec / 15)
-  );
+  let elapsed = 0;
+  const completedMovementCount = completedExerciseIds
+    ? new Set(completedExerciseIds.filter((id) => plan.exercises.some((exercise) => exercise.id === id))).size
+    : plan.exercises.filter((exercise) => {
+        elapsed += exercise.duration;
+        return elapsed <= actualCompletedSec;
+      }).length;
 
   return {
     id: uid("abandoned"),

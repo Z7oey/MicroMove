@@ -95,6 +95,7 @@ export type AppView =
   | { name: "player"; session: SessionPlan }
   | {
       name: "completion";
+      incomplete?: boolean;
       session: CompletedSession;
       mode: "regular" | "single" | "replay";
       movementMode?: MovementMode;

@@ -33,10 +33,8 @@ export const copy = {
     movementProgress: (completed: number, total: number) => `${completed} / ${total} 个动作`,
     preferenceSummary: (
       durationSec: number,
-      targetAreas: string[],
-      space: string,
-      intensity: string
-    ) => `${copy.common.durationSec(durationSec)}｜${targetAreas.join("、")}优先｜${space}｜${intensity}强度`
+      targetAreas: string[]
+    ) => `${copy.common.durationSec(durationSec)}｜${targetAreas.join("、")}优先`
   },
   preferences: {
     temporaryTitle: "本次调整",

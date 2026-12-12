@@ -257,3 +257,89 @@ test('long-term preferences retain five minutes and new areas on reload while pr
   memory.set('microMovement.preferences', JSON.stringify(prefs));
   assert.deepEqual(loadPreferences(), prefs);
 });
+
+
+test('movement durations normalize to 10–35 seconds in 5-second steps without changing the input', async () => {
+  const { movementDuration, normalizeMovements } = await import('../src/sessionDuration');
+  for (const [input, expected] of [[5,10],[10,10],[15,15],[35,35],[120,35],[12,10],[33,35],[NaN,15],[Infinity,15]]) assert.equal(movementDuration(input), expected);
+  const input = [{ ...exercises[0], duration: 5 }, { ...exercises[1], duration: 120 }];
+  assert.deepEqual(normalizeMovements(input).map(e => e.duration), [10,35]);
+  assert.deepEqual(input.map(e => e.duration), [5,120]);
+});
+test('single movement changes stop at both hard limits and update actual group totals', async () => {
+  const { changeMovementDuration, movementTotal } = await import('../src/sessionDuration');
+  let items = [{ ...exercises[0], duration: 15 }, { ...exercises[1], duration: 15 }];
+  for (let i=0;i<20;i++) items = changeMovementDuration(items, items[0].id, 5);
+  assert.equal(items[0].duration, 35); assert.equal(movementTotal(items),50);
+  for (let i=0;i<20;i++) items = changeMovementDuration(items, items[0].id,-5);
+  assert.equal(items[0].duration,10); assert.equal(movementTotal(items),25);
+});
+test('total duration allocation skips saturated movements and requires the whole 15-second capacity', async () => {
+  const { changeGroupDuration, durationCapacity } = await import('../src/sessionDuration');
+  const make = (durations: number[]) => durations.map((duration,i) => ({ ...exercises[i],duration }));
+  assert.deepEqual(changeGroupDuration(make([35,15,35]),15).map(e=>e.duration),[35,30,35]);
+  assert.deepEqual(changeGroupDuration(make([30,30,30]),15).map(e=>e.duration),[35,35,35]);
+  for (const durations of [[35,35,35],[35,30],[35,25]]) {
+    assert(durationCapacity(make(durations)).increase < 15);
+    assert.deepEqual(changeGroupDuration(make(durations),15).map(e=>e.duration),durations);
+  }
+  assert.deepEqual(changeGroupDuration(make([15,15,15]),-15).map(e=>e.duration),[10,10,10]);
+  assert.deepEqual(changeGroupDuration(make([10,15,10]),-15).map(e=>e.duration),[10,15,10]);
+  assert.deepEqual(changeGroupDuration([],15),[]);
+});
+test('preview-to-player plan uses only normalized movement durations and their sum', async () => {
+  const { normalizeSessionPlan } = await import('../src/sessionDuration');
+  const original = generateSession(prefs);
+  original.exercises = [{ ...exercises[0], duration: 5 }, { ...exercises[1], duration: 120 }];
+  original.plannedDurationSec = 125;
+  const plan = normalizeSessionPlan(original);
+  assert.deepEqual(plan.exercises.map(e=>e.duration),[10,35]);
+  assert.equal(plan.plannedDurationSec,45);
+  assert.equal(plan.preferences.sessionDurationSec,45);
+  assert.equal(plan.preferences.durationMin,.75);
+  assert.equal(original.plannedDurationSec,125);
+  assert.equal(original.exercises[1].duration,120);
+  assert(isValidCompletedSession(createCompletedSession(plan,45)));
+});
+test('abandonment counts fully completed movements with edited durations without counting preparation', async () => {
+  const { createAbandonedSession } = await import('../src/session');
+  const plan = generateSession(prefs);
+  plan.exercises=[{...exercises[0],duration:35},{...exercises[1],duration:10}];
+  plan.plannedDurationSec=45;
+  assert.equal(createAbandonedSession(plan,20,0,[]).completedMovementCount,0);
+  assert.equal(createAbandonedSession(plan,35,1,[exercises[0].id]).completedMovementCount,1);
+  assert.equal(createAbandonedSession(plan,20,0).completedMovementCount,0);
+  assert.equal(createAbandonedSession(plan,35,1).completedMovementCount,1);
+});
+
+
+test('one playback tick is one second; five preparation and three side-switch seconds never enter actual duration', async () => {
+  const { initialPlayback, advancePlayback } = await import('../src/playback');
+  const plan = generateSingleExerciseSession([{...exercises[0],duration:35},{...exercises[1],duration:10}]);
+  let state = initialPlayback(plan);
+  for(let i=0;i<4;i++) state=advancePlayback(state,{type:'tick'},plan);
+  assert.equal(state.phase,'preparation'); assert.equal(state.preparationRemainingSec,1); assert.equal(state.actualCompletedSec,0);
+  state=advancePlayback(state,{type:'tick'},plan); assert.equal(state.phase,'exercise'); assert.equal(state.remainingSec,35);
+  for(let i=0;i<35;i++) state=advancePlayback(state,{type:'tick'},plan);
+  assert.equal(state.phase,'transition'); assert.equal(state.actualCompletedSec,35);
+  for(let i=0;i<3;i++) state=advancePlayback(state,{type:'tick'},plan);
+  assert.equal(state.index,1); assert.equal(state.remainingSec,10); assert.equal(state.actualCompletedSec,35);
+  for(let i=0;i<10;i++) state=advancePlayback(state,{type:'tick'},plan);
+  assert(state.finished); assert.equal(state.actualCompletedSec,45); assert.equal(state.completedExerciseIds.length,2);
+  assert.deepEqual(advancePlayback(state,{type:'tick'},plan),state);
+});
+test('playback pause, skip and immediate start retain original completion conditions with pure updates', async () => {
+  const { initialPlayback, advancePlayback } = await import('../src/playback');
+  const plan=generateSession(prefs); plan.exercises=[{...exercises[0],duration:15},{...exercises[1],duration:15}]; plan.plannedDurationSec=30;
+  const initial=initialPlayback(plan);
+  let state=advancePlayback(initial,{type:'start'},plan);
+  assert.equal(initial.phase,'preparation'); assert.equal(state.actualCompletedSec,0);
+  state=advancePlayback(state,{type:'running',value:false},plan);
+  assert.deepEqual(advancePlayback(state,{type:'tick'},plan),state);
+  state=advancePlayback(state,{type:'toggle-running'},plan);
+  state=advancePlayback(state,{type:'skip'},plan);
+  assert.equal(state.index,1); assert.equal(state.completedExerciseIds.length,0);
+  for(let i=0;i<15;i++)state=advancePlayback(state,{type:'tick'},plan);
+  assert(state.finished);assert.equal(state.completedExerciseIds.length,1);assert.equal(state.actualCompletedSec,15);
+  assert(!isValidCompletedSession(createCompletedSession(plan,state.actualCompletedSec,state.completedExerciseIds)));
+});

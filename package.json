@@ -5,7 +5,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node scripts/run-tests.mjs && python3 -m unittest discover -s tests -p \"test_*.py\"",
     "import:recharge": "python3 scripts/import-recharge.py",
-    "test:browser": "node tests/browser-recharge.cjs"
+    "test:browser": "node tests/browser-recharge.cjs",
+    "test:session-browser": "node tests/browser-session-flow.cjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.1.1",
