@@ -84,7 +84,8 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.getByRole('button', { name: '领取任务' }).waitFor();
     await page.getByRole('button', { name: '返回', exact: true }).click();
     await page.getByRole('button', { name: '我的', exact: true }).click();
-    await page.getByRole('button', { name: '我的任务', exact: true }).click();
+    await page.getByRole('button', { name: /本月累计回电.*查看回电日历/ }).click();
+    await page.getByRole('heading', { name: '回电日历', exact: true }).waitFor();
     await page.getByRole('button', { name: '返回', exact: true }).click();
     await page.getByText('MicroMove 用户', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
@@ -136,7 +137,7 @@ async function finishPractice(page, maxSeconds = 140) {
     await page.reload();
     assert.deepEqual(await page.locator('.today-recharge strong').allTextContents(), ['0', '1']);
     await page.getByRole('button', { name: '我的', exact: true }).click();
-    await page.getByText('累计回电', { exact: true }).waitFor();
+    await page.getByText('本月累计回电', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('3日已回电', { exact: true }).count(), 1);
     assert((await page.locator('body').innerText()).includes('0 秒'));
     assert.deepEqual(errors, []);

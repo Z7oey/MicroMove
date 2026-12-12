@@ -38,6 +38,7 @@ import {
   primaryExerciseForGroup,
   type Exercise,
   type ExerciseGroup,
+  type ExerciseCategory,
   type ExerciseIntensity,
   type ExerciseSpace
 } from "./data/exercises";
@@ -81,6 +82,9 @@ import { QuestScreens, RechargeBattery } from "./recharge/QuestScreens";
 import { loadQuestState, QUEST_STORAGE_KEY } from "./recharge/storage";
 import { rechargeStats, type RechargeStats } from "./recharge/stats";
 import { copy } from "./copy";
+import { longTermDurationOptions, longTermTargetAreas } from "./preferences";
+import { RechargeCalendar } from "./recharge/RechargeCalendar";
+import { rechargeMonth } from "./recharge/calendar";
 
 type PreferenceDraft = Pick<
   Preferences,
@@ -407,6 +411,13 @@ function App() {
     return null;
   }
 
+  if (view.name === "recharge-calendar") {
+    return <Shell hideNav><RechargeCalendar dates={stats.dates} now={clock} onBack={() => {
+      setActiveTab("profile");
+      setView({ name: "home" });
+    }} /></Shell>;
+  }
+
   if (view.name === "quests") {
     return <Shell hideNav><QuestScreens state={quests} route={view.route}
       onState={(next) => { setQuests(next); setClock(new Date()); }}
@@ -617,7 +628,7 @@ function App() {
         <ProfileScreen
           preferences={preferences}
           stats={stats}
-          onMyTasks={() => setView({ name: "quests", origin: "profile", route: { name: "tasks", tab: "pending" } })}
+          onCalendar={() => setView({ name: "recharge-calendar" })}
           onEdit={() => setView({ name: "edit-preferences", returnTo: "profile" })}
           onReminder={() => setView({ name: "reminder-settings" })}
         />
@@ -908,6 +919,13 @@ function PreferenceForm({
     targetAreas: initial.targetAreas.length ? initial.targetAreas : ["肩颈"],
     movementMode: initial.movementMode ?? (initial.space === "小空间" ? "seated" : "standing")
   });
+  const isLongTerm = !includeMovementMode;
+  const extendedDuration = isLongTerm || initial.sessionDurationSec > 180;
+  const formDurationOptions = extendedDuration ? longTermDurationOptions : durationOptions;
+  const formAreas = isLongTerm ? longTermTargetAreas.map((value) => ({ value, label: value })) : [
+    ...targetAreaOptions,
+    ...longTermTargetAreas.filter((value) => initial.targetAreas.includes(value) && !targetAreaOptions.some((area) => area.value === value)).map((value) => ({ value, label: value }))
+  ];
   const canSubmit = draft.targetAreas.length > 0 && (!includeMovementMode || Boolean(draft.movementMode));
 
   function toggleArea(area: TargetArea) {
@@ -928,7 +946,7 @@ function PreferenceForm({
         onSubmit(draft);
       }}
     >
-      <Section title={copy.preferences.durationTitle} helper={copy.preferences.durationHelper}>
+      <Section title={copy.preferences.durationTitle} helper={extendedDuration ? copy.preferences.longTermDurationHelper : copy.preferences.durationHelper}>
         <div className="rounded-[8px] bg-white/75 p-4 shadow-soft">
           <div className="mb-3 flex items-end justify-between">
             <span className="text-sm text-muted">{copy.preferences.durationLabel}</span>
@@ -938,29 +956,29 @@ function PreferenceForm({
           </div>
           <input
             className="w-full accent-leaf"
-            max={durationOptions.length - 1}
+            max={formDurationOptions.length - 1}
             min={0}
             onChange={(event) =>
               setDraft((current) => ({
                 ...current,
-                durationMin: durationOptions[Number(event.target.value)] / 60,
-                sessionDurationSec: durationOptions[Number(event.target.value)]
+                durationMin: formDurationOptions[Number(event.target.value)] / 60,
+                sessionDurationSec: formDurationOptions[Number(event.target.value)]
               }))
             }
             step={1}
             type="range"
-            value={durationOptions.indexOf(draft.sessionDurationSec)}
+            value={formDurationOptions.indexOf(draft.sessionDurationSec)}
           />
           <div className="mt-2 flex justify-between text-xs text-muted">
             <span>{copy.preferences.durationMinLabel}</span>
-            <span>{copy.preferences.durationMaxLabel}</span>
+            <span>{isLongTerm ? "5 分钟" : copy.common.durationSec(formDurationOptions.at(-1)!)}</span>
           </div>
         </div>
       </Section>
 
       <Section title={copy.preferences.targetAreasTitle}>
         <div className="space-y-2">
-          {targetAreaOptions.map((area) => (
+          {formAreas.map((area) => (
             <OptionButton
               key={area.value}
               active={draft.targetAreas.includes(area.value)}
@@ -1418,7 +1436,7 @@ function ExercisePicker({
   const [selectedExercises, setSelectedExercises] = useState(() =>
     initialExercises.map((exercise) => ({ ...exercise }))
   );
-  const [filter, setFilter] = useState<TargetArea | typeof copy.library.all>(copy.library.all);
+  const [filter, setFilter] = useState<ExerciseCategory | typeof copy.library.all>(copy.library.all);
   const [detailGroupId, setDetailGroupId] = useState<string | null>(null);
   const filteredGroups = useMemo(
     () => filter === copy.library.all
@@ -2010,7 +2028,7 @@ function LibraryScreen({
   onToggleLike: (groupId: string) => void;
 }) {
   const [filter, setFilter] = useState<
-    TargetArea | typeof copy.library.all | typeof copy.library.myGroups
+    ExerciseCategory | typeof copy.library.all | typeof copy.library.myGroups
   >(copy.library.all);
   const filtered = useMemo(() => {
     if (filter === copy.library.myGroups) return [];
@@ -2267,29 +2285,19 @@ function ReminderSettingsScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-function ProfileScreen({ preferences, stats, onEdit, onReminder, onMyTasks }: {
+function ProfileScreen({ preferences, stats, onEdit, onReminder, onCalendar }: {
   preferences: Preferences;
   stats: RechargeStats;
   onEdit: () => void;
   onReminder: () => void;
-  onMyTasks: () => void;
+  onCalendar: () => void;
 }) {
   const [widgetOpen, setWidgetOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(true);
   const [vibrationOn, setVibrationOn] = useState(true);
   const completedDates = stats.dates;
   const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const monthLabel = `${year}年${month + 1}月`;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const leadingEmptyDays = (new Date(year, month, 1).getDay() + 6) % 7;
-  const calendarCells = Array.from({ length: leadingEmptyDays + daysInMonth }, (_, index) => {
-    const day = index - leadingEmptyDays + 1;
-    if (day < 1) return null;
-    const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    return { day, completed: completedDates.has(date) };
-  });
+  const { label: monthLabel, cells: calendarCells, count: monthlyDays } = rechargeMonth(completedDates, now.getFullYear(), now.getMonth());
   return (
     <div className="animate-rise space-y-5">
       <header className="flex flex-col items-center pb-2 pt-2 text-center">
@@ -2300,14 +2308,14 @@ function ProfileScreen({ preferences, stats, onEdit, onReminder, onMyTasks }: {
         <p className="text-sm text-muted">MicroMove 用户</p>
       </header>
 
-      <section className="rounded-[22px] bg-white/85 p-5 shadow-soft">
+      <button type="button" onClick={onCalendar} className="w-full rounded-[22px] bg-white/85 p-5 text-left shadow-soft" aria-label={`本月累计回电 ${monthlyDays} 天，查看回电日历`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-base font-semibold text-muted">{copy.profile.cumulativeDays}</p>
-            <p className="mt-2 text-4xl font-bold">{completedDates.size}<span className="ml-1 text-xl">天</span></p>
-            <p className="mt-4 text-sm text-muted">{completedDates.size ? "每一次短短的活动都算数" : "你还没有开始呢"}</p>
+            <p className="mt-2 text-4xl font-bold">{monthlyDays}<span className="ml-1 text-xl">天</span></p>
+            {completedDates.size > 0 && <p className="mt-4 text-sm text-muted">每一次短短的活动都算数</p>}
           </div>
-          <div className="w-[190px]">
+          <div className="w-[52%] max-w-[190px] shrink-0">
             <p className="mb-2 text-right text-xs font-semibold text-muted">{monthLabel}</p>
             <div className="grid grid-cols-7 gap-1">
               {calendarCells.map((cell, index) => (
@@ -2316,14 +2324,12 @@ function ProfileScreen({ preferences, stats, onEdit, onReminder, onMyTasks }: {
             </div>
           </div>
         </div>
-      </section>
+      </button>
 
       <section className="rounded-[22px] bg-white/85 p-5 shadow-soft">
         <h2 className="font-semibold">回电记录</h2>
         <p className="mt-2 text-xs text-muted">累计完成次数</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">{[["微拉伸", stats.total.stretch], ["身体回电", stats.total.physical], ["精神回电", stats.total.mental]].map(([label, count]) => <div key={label}><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold text-[#496c48]">{count}<span className="ml-1 text-xs text-muted">次</span></p></div>)}</div>
-        <p className="mt-5 text-sm text-muted">累计运动时长 <span className="font-semibold text-ink">{formatDuration(stats.total.seconds)}</span></p>
-        <button type="button" className="mt-5 flex min-h-12 w-full items-center justify-between rounded-2xl bg-moss/50 px-4 font-semibold" onClick={onMyTasks}><span className="inline-flex items-center gap-2"><ClipboardList size={19} />我的任务</span><ChevronRight size={18} /></button>
+        <div className="mt-4 grid grid-cols-2 gap-2 text-center">{[["微拉伸", stats.total.stretch], ["回电任务", stats.total.tasks]].map(([label, count]) => <div key={label}><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold text-[#496c48]">{count}<span className="ml-1 text-xs text-muted">次</span></p></div>)}</div>
       </section>
 
       <section className="space-y-4 rounded-[22px] bg-white/85 p-4 shadow-soft">

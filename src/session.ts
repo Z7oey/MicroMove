@@ -253,7 +253,7 @@ export function generateReplaySession(
   const fallbackExercise = selected[0] ?? exercises[0];
   const replayExercises = selected.length ? selected : [fallbackExercise];
   const safeTargetAreas = targetAreas.filter((area): area is TargetArea =>
-    exerciseCategories.includes(area as TargetArea)
+    exerciseCategories.some((category) => category === area)
   );
   const primaryExercise = replayExercises[0];
 

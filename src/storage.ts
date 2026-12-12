@@ -7,7 +7,8 @@ import type {
   ReminderSettings,
   SavedMovementGroup
 } from "./types";
-import { exerciseCategories, type ExerciseCategory } from "./data/exercises";
+import { longTermTargetAreas, maxPreferenceDurationSec } from "./preferences";
+import type { TargetArea } from "./types";
 import { isValidCompletedSession } from "./utils";
 
 const PREFERENCES_KEY = "microMovement.preferences";
@@ -19,7 +20,7 @@ const RECOMMENDATION_HISTORY_KEY = "microMovement.recommendationHistory";
 const REMINDER_SETTINGS_KEY = "microMovement.reminderSettings";
 const SAVED_MOVEMENT_GROUPS_KEY = "microMovement.savedMovementGroups";
 const MIN_SESSION_DURATION_SEC = 30;
-const MAX_SESSION_DURATION_SEC = 180;
+const MAX_SESSION_DURATION_SEC = maxPreferenceDurationSec;
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -45,7 +46,7 @@ export function loadPreferences(): Preferences | null {
     area === "背部与腰部" ? ["上背", "腰背"] : [area]
   );
   const targetAreas = Array.from(new Set(migratedTargetAreas)).filter(
-    (area): area is ExerciseCategory => exerciseCategories.includes(area as ExerciseCategory)
+    (area): area is TargetArea => longTermTargetAreas.includes(area as TargetArea)
   );
   return {
     ...preferences,

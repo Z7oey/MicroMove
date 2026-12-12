@@ -227,3 +227,33 @@ test('civil-date cooldown expires at midnight across daylight-saving transitions
     assert(after.getTime() - claim.getTime() < 72 * 3600000);
   } finally { process.env.TZ = previousTZ; }
 });
+
+
+test('calendar counts unified local completion dates by month without duplicating recharge days', async () => {
+  const { rechargeMonth } = await import('../src/recharge/calendar');
+  const dates = new Set(['2026-12-01', '2026-12-01', '2026-12-03', '2026-11-07']);
+  const december = rechargeMonth(dates, 2026, 11);
+  assert.equal(december.count, 2);
+  assert.equal(december.cells.filter(cell => cell?.completed).length, 2);
+  assert.equal(rechargeMonth(dates, 2026, 10).count, 1);
+  assert.equal(rechargeMonth(dates, 2026, 9).count, 0);
+  assert.equal(dates.size, 3);
+});
+test('calendar handles leap February, Monday alignment and switching over a year boundary', async () => {
+  const { rechargeMonth } = await import('../src/recharge/calendar');
+  const february = rechargeMonth(new Set(['2024-02-29']), 2024, 1);
+  assert.equal(february.cells.filter(Boolean).length, 29);
+  assert.equal(february.cells.filter(cell => cell?.completed).length, 1);
+  assert.equal(rechargeMonth(new Set(), 2026, 1).cells.filter(Boolean).length, 28);
+  assert.equal(rechargeMonth(new Set(), 2026, -1).label, '2025年12月');
+  assert.equal(rechargeMonth(new Set(), 2026, 12).label, '2027年1月');
+  assert.equal(rechargeMonth(new Set(), 2026, 5).cells[0]?.day, 1);
+});
+test('long-term preferences retain five minutes and new areas on reload while preserving older values', () => {
+  memory.set('microMovement.preferences', JSON.stringify({ ...prefs, sessionDurationSec: 300, durationMin: 5, targetAreas: ['手腕与前臂', '臀腿'] }));
+  const loaded = loadPreferences()!;
+  assert.equal(loaded.sessionDurationSec, 300);
+  assert.deepEqual(loaded.targetAreas, ['手腕与前臂', '臀腿']);
+  memory.set('microMovement.preferences', JSON.stringify(prefs));
+  assert.deepEqual(loadPreferences(), prefs);
+});

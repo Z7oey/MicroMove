@@ -6,7 +6,7 @@ import type {
   ExerciseSpace
 } from "./data/exercises";
 
-export type TargetArea = ExerciseCategory;
+export type TargetArea = ExerciseCategory | "手腕与前臂" | "臀腿";
 export type MovementMode = "seated" | "standing";
 
 export type Preferences = {
@@ -78,6 +78,7 @@ export type SessionPlan = {
 export type Tab = "home" | "library" | "profile";
 
 export type AppView =
+  | { name: "recharge-calendar" }
   | { name: "quests"; origin: "home" | "profile"; route: QuestRoute }
   | { name: "onboarding" }
   | { name: "home" }
